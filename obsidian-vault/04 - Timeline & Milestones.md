@@ -56,10 +56,11 @@ gantt
 - Spatial analysis: Moran's I / LISA (PySal).
 - Composite investment score.
 - **Milestone:** working investment score per region + property profile (target 2026-11-29).
+- Progress (2026-11-30): code and tests done (`src/hedonic.py`, `src/score.py`, `notebooks/modelagem_hedonica.ipynb`, `notebooks/score_investimento.ipynb`; design in `docs/modelagem-hedonica.md` and `docs/score-investimento.md`), checked on synthetic data only. Results come from running them on the real tables. Weights and crime choices are provisional defaults — #open-question to ratify at the next sync.
 
 ## Phase 4 — Validation & writeup (Month 4)
 
-- Sensitivity analysis / robustness checks on the score.
+- Sensitivity analysis / robustness checks on the score (bootstrap, random weights, scenarios: implemented in `src/score.py`, run on real data).
 - Final report + presentation.
 - **Milestone:** final report submitted and Presentation 3 (2026-12-10).
 
