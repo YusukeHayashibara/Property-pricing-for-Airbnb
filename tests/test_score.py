@@ -267,3 +267,38 @@ def test_run_score_pipeline_chaves_e_consistencia(pipeline):
     assert res["params"]["top_n"] == 3 and res["params"]["min_cell_n"] == 15
     again = sc.run_score_pipeline(listings, min_cell_n=15, n_boot=30, n_draws=100, top_n=3, seed=7)
     pd.testing.assert_frame_equal(res["final"], again["final"])  # reprodutivel com a mesma seed
+
+
+def test_colunas_opcionais_ausentes_nao_quebram(pipeline):
+    _, _, listings, _ = pipeline
+    old = listings.drop(
+        columns=["crime_patrimonial_100k", "crime_violento_100k", "populacao_2022", "regiao5"]
+    )
+    cells = sc.build_cells(old)
+    assert "crime_km2" not in cells.columns  # sem populacao nao ha como derivar
+    assert sc.score_cells(cells, min_cell_n=15)["elegivel"].any()
+    summary, freq = sc.scenario_comparison(cells, {"min_cell_n": 15}, top_n=3)
+    skipped = summary[summary["observacao"].fillna("").str.startswith("sem ")]
+    assert {"crime_patrimonial", "crime_violento", "crime_por_km2"} <= set(skipped["cenario"])
+    assert len(freq) == int(sc.score_cells(cells, min_cell_n=15)["elegivel"].sum())
+
+
+def test_coluna_de_risco_customizada_entra_nas_celulas(pipeline):
+    _, _, listings, _ = pipeline
+    custom = listings.assign(crime_bruto=listings["crime_total_100k"] * 2.0)
+    cells = sc.build_cells(custom)
+    assert "crime_bruto" in cells.columns
+    s = sc.score_cells(cells, risk_col="crime_bruto", min_cell_n=15)
+    base = sc.score_cells(cells, min_cell_n=15)
+    assert np.allclose(s["score"].fillna(-1), base["score"].fillna(-1))  # so a ordem importa
+
+
+def test_coluna_de_risco_ausente_da_erro_claro(pipeline):
+    _, _, listings, _ = pipeline
+    old = listings.drop(columns=["crime_total_100k", "populacao_2022"])
+    cells = sc.build_cells(old)
+    with pytest.raises(ValueError, match="crime_total_100k.*Colunas de crime disponiveis") as err:
+        sc.score_cells(cells)
+    assert "crime_source" not in str(err.value)  # nao e coluna de risco: nao deve ser sugerida
+    ok = sc.score_cells(cells, risk_col="crime_patrimonial_100k", min_cell_n=15)
+    assert ok["elegivel"].any()  # usar outra coluna de risco que exista funciona

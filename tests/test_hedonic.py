@@ -218,3 +218,13 @@ def test_baseline_table(df):
     tab = h.baseline_table(df, n_splits=3)
     assert len(tab) == 4 and set(tab["esquema_cv"]) == {"host", "distrito"}
     assert tab["n"].gt(0).all() and np.isfinite(tab["r2"]).all()
+
+
+def test_load_listings_opcionais(df, tmp_path):
+    path = tmp_path / "l.csv"
+    df.assign(description="a\nb").to_csv(path, index=False)
+    got = h.load_listings(path, extra=["room_type"], optional=["coluna_que_nao_existe", "regiao5"])
+    assert "regiao5" in got.columns and "coluna_que_nao_existe" not in got.columns
+    assert "description" not in got.columns and len(got) == len(df)
+    with pytest.raises(KeyError, match="coluna_obrigatoria"):
+        h.load_listings(path, extra=["coluna_obrigatoria"])
