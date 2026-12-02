@@ -54,9 +54,18 @@ def main():
     p.add_argument("--seed", type=int, default=0)
     a = p.parse_args()
 
+    header = pd.read_csv(a.data, nrows=0).columns
+    if a.risk_col not in header:
+        crime_cols = [c for c in header if "crime" in c.lower() or "popul" in c.lower()]
+        p.error(
+            f"a coluna de risco '{a.risk_col}' não existe em {a.data}. "
+            f"Colunas com 'crime'/'popul' no arquivo: {crime_cols}. Use --risk-col com uma delas "
+            "ou regenere o arquivo (notebooks/aggregation.ipynb) para ter as taxas por 100 mil."
+        )
     weights = dict(zip(sc.COMPONENTS, a.weights)) if a.weights else dict(sc.DEFAULT_WEIGHTS)
-    extra = ["room_type", "accommodates"] + sc.DISTRITO_COLS_REQUIRED + sc.DISTRITO_COLS_OPTIONAL
-    df = h.load_listings(a.data, extra=extra)
+    extra = ["room_type", "accommodates"] + sc.DISTRITO_COLS_REQUIRED
+    optional = sc.DISTRITO_COLS_OPTIONAL + [a.risk_col]
+    df = h.load_listings(a.data, extra=extra, optional=optional)
     oof = pd.read_csv(a.oof, usecols=["id", "receita_esperada"])
     listings = sc.attach_predictions(df, oof)
 
