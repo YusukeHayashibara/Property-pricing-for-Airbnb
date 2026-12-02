@@ -38,14 +38,20 @@ CAPACITY_LABELS = ["1-2", "3-4", "5+"]
 
 DISTRITO_COLS_REQUIRED = [
     "iptu_venal_m2_median",
-    "crime_total_100k",
     "poidens_total",
     "poi_total",
     "crime_source",
     "area_km2",
-    "populacao_2022",
 ]
-DISTRITO_COLS_OPTIONAL = ["crime_patrimonial_100k", "crime_violento_100k", "regiao5"]
+# lidas se existirem; a coluna de risco escolhida (`risk_col`) precisa estar entre elas ou no
+# arquivo, e `crime_km2` so e derivada quando ha taxa e populacao
+DISTRITO_COLS_OPTIONAL = [
+    "crime_total_100k",
+    "crime_patrimonial_100k",
+    "crime_violento_100k",
+    "populacao_2022",
+    "regiao5",
+]
 
 DEFAULT_SCENARIOS = {
     "crime_patrimonial": {"risk_col": "crime_patrimonial_100k"},
@@ -114,13 +120,21 @@ def distrito_table(listings):
     missing = [c for c in DISTRITO_COLS_REQUIRED if c not in listings.columns]
     if missing:
         raise KeyError(f"colunas ausentes: {missing}")
-    cols = DISTRITO_COLS_REQUIRED + [c for c in DISTRITO_COLS_OPTIONAL if c in listings.columns]
+    # opcionais conhecidos + qualquer outra coluna `crime_*` carregada (permite --risk-col custom)
+    extra = [
+        c
+        for c in listings.columns
+        if c not in DISTRITO_COLS_REQUIRED
+        and (c in DISTRITO_COLS_OPTIONAL or c.startswith("crime_"))
+    ]
+    cols = DISTRITO_COLS_REQUIRED + extra
     g = listings.groupby("distrito")[cols]
     if (g.nunique(dropna=False).max() > 1).any():
         warnings.warn("colunas distritais nao sao constantes dentro do distrito; usando a 1a linha")
     tab = g.first()
-    # mesmo calculo de eda_espacial.ipynb: taxa x populacao / 1e5 / area
-    tab["crime_km2"] = tab["crime_total_100k"] * tab["populacao_2022"] / 1e5 / tab["area_km2"]
+    if {"crime_total_100k", "populacao_2022"} <= set(tab.columns):
+        # mesmo calculo de eda_espacial.ipynb: taxa x populacao / 1e5 / area
+        tab["crime_km2"] = tab["crime_total_100k"] * tab["populacao_2022"] / 1e5 / tab["area_km2"]
     return tab
 
 
@@ -183,6 +197,15 @@ def eligibility(
     exclude_no_poi=False,
 ):
     """Serie 'motivo' (vazia se elegivel) e mascara booleana de celulas elegiveis."""
+    for col in (risk_col, appeal_col):
+        if col not in cells.columns:
+            ignore = {"crime_source", "crime_imputado"}
+            crime_like = [c for c in cells.columns if "crime" in c and c not in ignore]
+            raise ValueError(
+                f"coluna '{col}' ausente. Colunas de crime disponiveis: {crime_like}. "
+                "Use --risk-col/RISK_COL com uma delas ou regenere listings_aggregated.csv "
+                "(notebooks/aggregation.ipynb) para incluir as taxas por 100 mil habitantes."
+            )
     motivo = pd.Series("", index=cells.index, dtype=object)
     rev = pd.to_numeric(cells["receita_esperada"], errors="coerce")
     iptu = pd.to_numeric(cells["iptu_venal_m2_median"], errors="coerce")

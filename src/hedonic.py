@@ -121,14 +121,15 @@ CATEGORICAL_COLS = {"room_type_cat", "property_type_cat"}
 # ---------------------------------------------------------------------------------------------
 # carga e alvos
 # ---------------------------------------------------------------------------------------------
-def load_listings(path, extra=()):
+def load_listings(path, extra=(), optional=()):
     """Le so as colunas necessarias de listings_aggregated.csv (192 colunas, ~42 mil linhas).
 
-    Usa REQUIRED_COLS, as densidades de POI (`poidens_*`) e `extra`. O CSV tem quebras de linha
-    dentro de `description`; por isso nunca conte linhas com `wc -l`.
+    Usa REQUIRED_COLS, as densidades de POI (`poidens_*`), `extra` (obrigatorias) e `optional`
+    (lidas so se existirem). O CSV tem quebras de linha dentro de `description`; por isso nunca
+    conte linhas com `wc -l`.
     """
     header = pd.read_csv(path, nrows=0).columns
-    wanted = set(REQUIRED_COLS) | set(extra)
+    wanted = set(REQUIRED_COLS) | set(extra) | set(optional)
     keep = [c for c in header if c in wanted or c.startswith("poidens_")]
     df = pd.read_csv(path, usecols=keep, low_memory=False)
     check_columns(df, extra=extra)
