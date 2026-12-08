@@ -33,7 +33,14 @@ cost → Airbnb revenue → tourist appeal → crime risk → investment score
 
 1. **Aggregation** — collect, geocode, and integrate the sources; clean and diagnose data quality.
 2. **Visual interpretation** — maps and charts (PySal, seaborn) to argue representativeness for the purpose.
-3. **Modeling** — hedonic revenue model (scikit-learn), spatial analysis (PySal: Moran/LISA), and a composite investment score.
+3. **Modeling** — hedonic revenue model (scikit-learn; `docs/modelagem-hedonica.md`), spatial analysis (PySal: Moran/LISA) and a composite investment score with uncertainty and sensitivity analysis (`docs/score-investimento.md`).
+
+Run order for Phase 3 (from the repository root, after the aggregation notebook):
+
+```bash
+python scripts/run_hedonic_model.py      # or notebooks/modelagem_hedonica.ipynb
+python scripts/run_investment_score.py   # or notebooks/score_investimento.ipynb
+```
 
 ## Tools
 
@@ -47,9 +54,9 @@ cost → Airbnb revenue → tourist appeal → crime risk → investment score
 ```
 .
 ├── data/            # raw/processed/external data (not versioned) + reference/ (versioned); see data/README.md
-├── notebooks/       # aggregation, EDA (incl. spatial, images, text)
-├── src/             # tested reusable code (bairro standardization so far)
-├── scripts/         # reproducible scripts (population fetch, crime sensitivity, figures)
+├── notebooks/       # aggregation, EDA (incl. spatial, images, text), hedonic model, investment score
+├── src/             # tested reusable code (bairro standardization, hedonic model, investment score)
+├── scripts/         # reproducible scripts (population fetch, crime sensitivity, model and score runners)
 ├── docs/            # data dictionary, analysis write-ups, timeline
 ├── obsidian-vault/  # shared knowledge base: sources, methodology, decisions, meetings
 ├── outputs/         # figures and tables used in the report and slides
@@ -58,7 +65,7 @@ cost → Airbnb revenue → tourist appeal → crime risk → investment score
 
 ## Status
 
-Work in progress. Phase 1 (aggregation) and the exploratory spatial analysis of Phase 2 are done; modeling (Phase 3) has not started. See [docs/TIMELINE.md](docs/TIMELINE.md) for the 4-month plan and current progress, and `docs/notes/aggregation-open-items.md` for what is still open.
+Work in progress. Phase 1 (aggregation) and the exploratory spatial analysis of Phase 2 are done. Phase 3 code (hedonic revenue model and composite investment score, with bootstrap, random-weights and scenario sensitivity) is implemented and unit-tested on synthetic data; its results come from running the two notebooks (or scripts) on the real aggregated tables. See [docs/TIMELINE.md](docs/TIMELINE.md) for the 4-month plan and current progress, and `docs/notes/aggregation-open-items.md` for what is still open.
 
 ## Notes
 

@@ -19,6 +19,7 @@ Raw, interim, processed and external data are **not versioned** (see `.gitignore
 | `external/populacao_distrito_2022.csv` | residents by distrito, IBGE Censo 2022 | `python scripts/fetch_population_distrito.py` |
 | `processed/listings_aggregated.csv` | 1 row per listing, 192 columns | `notebooks/aggregation.ipynb` |
 | `processed/distrito_features.csv` | 1 row per distrito, 113 columns | `notebooks/aggregation.ipynb` |
+| `processed/listings_oof_predictions.csv` | out-of-fold expected revenue per listing (stage 1 + stage 2 of the hedonic model) | `python scripts/run_hedonic_model.py` or `notebooks/modelagem_hedonica.ipynb`; columns in `docs/data-dictionary-modelagem.md` |
 | `reference/dp_distrito_crosswalk.csv` | **reviewed** DP → distrito crosswalk, evidence per row | versioned; see `docs/crime-crosswalk-review.md` |
 | `reference/bairros_*.csv` | synonyms and blocklist for bairro standardization | versioned; used by `src/bairros.py` |
 | `raw/Airbnb/photos/{id}.jpg` | cover photos of the pilot (294), longest side 512 px | `python scripts/fetch_airbnb_covers.py` (defaults reproduce the pilot: 300 lowest ids with ≥ 20 reviews and rating ≥ 4.0; 6 return HTTP 404) |

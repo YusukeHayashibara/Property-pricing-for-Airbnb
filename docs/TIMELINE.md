@@ -2,7 +2,7 @@
 
 4-month plan for **SSC0957 — Practical Data Science II**. This is the citable version for the report;
 `obsidian-vault/04 - Timeline & Milestones.md` mirrors it for team discussion. Update both when dates shift.
-Last update: 2026-11-06.
+Last update: 2026-11-30.
 
 ## Overview
 
@@ -59,18 +59,26 @@ gantt
   `notebooks/image_*.ipynb`, `text_processing.ipynb`.
 - **Not done:** the checkpoint deck itself (outlines are in the docs above).
 
-## Phase 3 — Modeling (month 3) — not started
+## Phase 3 — Modeling (month 3) — code done, results pending a run on the real data
 
-- Hedonic revenue model (scikit-learn).
-- Spatial analysis: Moran's I / LISA (PySAL), already explored in Phase 2.
-- Composite investment score.
+- Hedonic revenue model (scikit-learn): two stages, ex-ante features, spatial lag without leakage,
+  grouped CV (`src/hedonic.py`, `notebooks/modelagem_hedonica.ipynb`, `docs/modelagem-hedonica.md`).
+- Spatial analysis: Moran's I / LISA (PySAL), already explored in Phase 2; residual Moran of the model
+  is in the modeling notebook.
+- Composite investment score per distrito × profile (`src/score.py`, `notebooks/score_investimento.ipynb`,
+  `docs/score-investimento.md`).
 - **Milestone:** working investment score per region + property profile (target 2026-11-29).
+- **Status (2026-11-30):** code and tests are in place (verified on synthetic data only). Results
+  exist once `scripts/run_hedonic_model.py` and `scripts/run_investment_score.py` (or the two notebooks)
+  are run on `data/processed/listings_aggregated.csv`. Score weights and crime choices are provisional
+  defaults to ratify (`docs/score-investimento.md`, "Decisões provisórias").
 - Inputs from Phase 2: location carries price information beyond the product (listing-level Moran of the
   profile residual ≈ 0.31); the distrito explains only ≈ 4% of the variance of listing revenue, so
   listing-level and neighbourhood features are worth modeling.
 
-## Phase 4 — Validation and write-up (month 4) — not started
+## Phase 4 — Validation and write-up (month 4) — sensitivity code done; write-up pending
 
-- Sensitivity analysis and robustness checks on the score.
-- Final report and presentation.
+- Sensitivity analysis and robustness checks on the score: bootstrap intervals, random-weights Monte
+  Carlo and scenario comparison are part of `src/score.py` and the score notebook (run on real data).
+- Final report and presentation (not started).
 - **Milestone:** final report submitted and Presentation 3 (2026-12-10).
