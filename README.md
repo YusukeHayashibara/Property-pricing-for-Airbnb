@@ -76,7 +76,7 @@ Na raiz do repositório, depois de instalar as dependências (`requirements.txt`
 dados brutos em `data/` (ver [`data/README.md`](data/README.md)):
 
 1. `notebooks/aggregation.ipynb`: gera `data/processed/listings_aggregated.csv` e `distrito_features.csv`.
-2. Modelagem do Yusuke: `modelagem/yusuke/notebooks/modelagem.ipynb`, depois `dataset_crime_iptu_receita.ipynb`,
+2. Modelagem do Vinicio Yusuke: `modelagem/yusuke/notebooks/modelagem.ipynb`, depois `dataset_crime_iptu_receita.ipynb`,
    `escolha_bairros.ipynb` e `microrregioes_centro.ipynb`.
 3. Modelagem do Leonardo:
    ```bash
