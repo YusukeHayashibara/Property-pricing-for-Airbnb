@@ -1,90 +1,88 @@
-# Data dictionary — aggregation outputs
+# Dicionário de dados: saídas da agregação
 
-Produced by `notebooks/aggregation.ipynb` (branch `feature/final-aggregation`).
-Both files are git-ignored (`data/processed/`). Spatial-unit rationale:
+Gerado por `notebooks/aggregation.ipynb` (branch `feature/final-aggregation`).
+Os dois arquivos ficam fora do git (`data/processed/`). Justificativa da unidade espacial:
 `obsidian-vault/09 - Spatial Aggregation.md`.
 
-This build is **deliberately wide** — every column that could be derived is kept.
-Column selection / cleaning is the next step.
+Esta versão é **larga de propósito**: toda coluna que pode ser derivada é mantida. A seleção e a limpeza das
+colunas ficam para as etapas seguintes.
 
 ## `data/processed/listings_aggregated.csv`
 
-One row per Airbnb listing (**42,354 × 192**). The modeling table.
-= all non-empty `listings.csv` columns + `price_num` + every column of
-`distrito_features.csv`, joined on `distrito`.
+Uma linha por anúncio do Airbnb (**42.354 × 192**). É a tabela de modelagem:
+todas as colunas não vazias de `listings.csv` + `price_num` + todas as colunas de `distrito_features.csv`,
+juntadas pela chave `distrito`.
 
-### Listing attributes (~79 cols)
+### Atributos do anúncio (~79 colunas)
 
-Straight from Inside Airbnb `listings.csv` (13 always-empty columns dropped:
-`host_since`, `license`, `instant_bookable`, `neighbourhood`, …). See the Inside Airbnb
-data dictionary for these. Added:
+Vêm direto do `listings.csv` do Inside Airbnb (13 colunas sempre vazias foram removidas: `host_since`,
+`license`, `instant_bookable`, `neighbourhood`, …). O significado delas está no dicionário de dados do Inside
+Airbnb. Colunas acrescentadas:
 
-| Column | Meaning |
+| Coluna | Significado |
 |---|---|
-| `price_num` | nightly price in BRL, parsed from the `price` string |
-| `distrito` | normalised distrito key (uppercase, no accents) — the join key |
+| `price_num` | Diária em reais, extraída do texto da coluna `price` |
+| `distrito` | Chave do distrito normalizada (maiúsculas, sem acento); é a chave de junção |
 
-### Distrito features (113 cols, constant within a distrito)
+### Variáveis do distrito (113 colunas, constantes dentro de cada distrito)
 
-**Meta**
+**Metadados**
 
-| Column | Meaning |
+| Coluna | Significado |
 |---|---|
-| `regiao5`, `regiao8` | 5- and 8-way macro-region of São Paulo |
-| `subprefeitura_cd` | subprefeitura code |
-| `area_km2` | distrito area |
+| `regiao5`, `regiao8` | Macrorregião de São Paulo na divisão em 5 e em 8 regiões |
+| `subprefeitura_cd` | Código da subprefeitura |
+| `area_km2` | Área do distrito |
 
-**IPTU-SP 2025** — residential lots only, `iptu_*` (13). Fiscal *venal* values —
-**below market**, need FipeZAP calibration.
+**IPTU-SP 2025:** só lotes residenciais, colunas `iptu_*` (13). São valores *venais* (fiscais), **abaixo do
+mercado**, e precisam de calibração pelo FipeZAP.
 
-| Column | Meaning |
+| Coluna | Significado |
 |---|---|
-| `iptu_n` | residential lots behind the stats |
-| `iptu_venal_m2_median` / `_mean` / `_p25` / `_p75` | venal value per m² of built area = `(valor_terreno + valor_construcao) / area_construida` |
-| `iptu_terreno_m2_median` | land value per m² of land |
-| `iptu_constr_m2_median` | construction value per m² built |
-| `iptu_venal_total_median` | total venal value per lot |
-| `iptu_area_constr_median`, `iptu_area_terreno_median` | median areas (m²) |
-| `iptu_idade_median` | median building age (`ano − ano_construcao`) |
-| `iptu_pavimentos_median` | median number of floors |
-| `iptu_share_apto` | share of lots that are apartment/flat |
+| `iptu_n` | Número de lotes residenciais por trás das estatísticas |
+| `iptu_venal_m2_median` / `_mean` / `_p25` / `_p75` | Valor venal por m² de área construída = `(valor_terreno + valor_construcao) / area_construida` |
+| `iptu_terreno_m2_median` | Valor do terreno por m² de terreno |
+| `iptu_constr_m2_median` | Valor da construção por m² construído |
+| `iptu_venal_total_median` | Valor venal total por lote |
+| `iptu_area_constr_median`, `iptu_area_terreno_median` | Áreas medianas (m²) |
+| `iptu_idade_median` | Idade mediana do prédio (`ano − ano_construcao`) |
+| `iptu_pavimentos_median` | Número mediano de pavimentos |
+| `iptu_share_apto` | Parcela dos lotes que são apartamento ou flat |
 
-**Crime (SSP-SP 2025)** — `crime_*` (~22). Per-DP mean of occurrences (occurrences
-only, "Nº DE VÍTIMAS" categories excluded).
+**Crime (SSP-SP 2025):** colunas `crime_*` (~22). Média por DP das ocorrências (só ocorrências; as categorias
+"Nº DE VÍTIMAS" ficam de fora).
 
-| Column | Meaning |
+| Coluna | Significado |
 |---|---|
-| `crime_<categoria>` | 2025 count for each `NATUREZA2` (e.g. `crime_furto_outros`, `crime_roubo_de_veiculo`, `crime_homicidio_doloso`, …) |
-| `crime_total` | sum of all categories |
-| `crime_patrimonial` | furto + roubo categories |
-| `crime_violento` | homicídio / latrocínio / lesão seguida de morte / tentativa / estupro / roubo |
-| `crime_total_2024` | same total for 2024 (trend) |
-| `crime_n_dp` | number of DPs mapped into the distrito |
-| `populacao_2022` | residents, IBGE Censo 2022 (SIDRA 9923) |
-| `crime_total_100k` / `crime_violento_100k` / `crime_patrimonial_100k` | the three totals above per 100k residents. Computed on distritos with a DP; distritos without a DP inherit the neighbour's **rate**, never its count (dividing an imputed count by the own population inflates small distritos). `violento` and `patrimonial` overlap (both include all `roubo`), so they are not additive. See `docs/crime-sensitivity.md` |
-| `crime_source` | `dp-direct` or `nearest-imputed` (distritos with no DP inherit the nearest distrito's row; 25 in the 2026-09-08 build, **20** with the reviewed crosswalk) |
+| `crime_<categoria>` | Contagem de 2025 para cada `NATUREZA2` (por exemplo `crime_furto_outros`, `crime_roubo_de_veiculo`, `crime_homicidio_doloso`, …) |
+| `crime_total` | Soma de todas as categorias |
+| `crime_patrimonial` | Categorias de furto e roubo |
+| `crime_violento` | Homicídio, latrocínio, lesão seguida de morte, tentativa de homicídio, estupro e roubo |
+| `crime_total_2024` | O mesmo total para 2024 (tendência) |
+| `crime_n_dp` | Número de DPs mapeadas para o distrito |
+| `populacao_2022` | Moradores, IBGE Censo 2022 (SIDRA 9923) |
+| `crime_total_100k` / `crime_violento_100k` / `crime_patrimonial_100k` | Os três totais acima por 100 mil moradores. Calculados nos distritos com DP; os distritos sem DP herdam a **taxa** do vizinho, nunca a contagem (dividir uma contagem herdada pela população do próprio distrito infla os distritos pequenos). `violento` e `patrimonial` se sobrepõem (os dois incluem todo `roubo`), então não são somáveis. Ver `docs/crime-sensitivity.md` |
+| `crime_source` | `dp-direct` ou `nearest-imputed` (distritos sem DP herdam a linha do distrito mais próximo; eram 25 na versão de 2026-09-08 e são **20** com a correspondência revisada) |
 
-**POI (OpenStreetMap, placeholder for Google Places)** — `poi_*` counts and
-`poidens_*` per-km² densities (70). One pair per category:
-`tourism_museum`, `tourism_attraction`, `tourism_hotel`, `tourism_viewpoint`,
-`historic`, `leisure_park`, `amenity_restaurant`, `amenity_bar`, … plus `poi_total` /
-`poidens_total`.
-Only 90 of 96 distritos had OSM POIs; the other 6 are filled with 0, which may be
-missing data rather than a true absence of POIs.
+**POI (OpenStreetMap, no lugar do Google Places):** contagens `poi_*` e densidades por km² `poidens_*` (70). Um
+par por categoria: `tourism_museum`, `tourism_attraction`, `tourism_hotel`, `tourism_viewpoint`, `historic`,
+`leisure_park`, `amenity_restaurant`, `amenity_bar`, … mais `poi_total` / `poidens_total`.
+Só 90 dos 96 distritos têm POIs no OSM; os outros 6 foram preenchidos com 0, o que pode ser falta de dado e não
+ausência real de POIs.
 
 ## `data/processed/distrito_features.csv`
 
-One row per distrito (**96 × 113**), indexed by `distrito`. The distrito-feature block
-above on its own. Secondary view for EDA, maps, Phase 2 spatial checks.
+Uma linha por distrito (**96 × 113**), indexada por `distrito`. É o bloco de variáveis do distrito acima, sozinho.
+Serve para a análise exploratória, os mapas e as verificações espaciais da Fase 2.
 
-## Known gaps
+## Lacunas conhecidas
 
-Tracked in `09 - Spatial Aggregation.md`:
+Situação em 2026-12-08:
 
-- Crime crosswalk (`data/external/dp_distrito_crosswalk.csv`) needs manual review;
-  nearest-distrito imputation is a placeholder.
-- No population → crime is a raw count, not a rate per 100k.
-- POI is OSM, not Google Places.
-- IPTU value is fiscal, not deflated market price.
-- Property-profile dimension not built yet (listing attributes still raw).
-- Column set is intentionally over-wide; needs pruning.
+- **Correspondência de crime (DP → distrito):** revisada em 2026-11-03 (`data/reference/dp_distrito_crosswalk.csv`,
+  `docs/crime-crosswalk-review.md`). Os 20 distritos sem DP ainda usam a imputação pelo distrito mais próximo.
+- **População:** resolvido. O crime agora também é dado como taxa por 100 mil moradores (`crime_*_100k`).
+- **POI:** vem do OSM, não do Google Places.
+- **IPTU:** o valor é fiscal, não um preço de mercado deflacionado.
+- **Perfil do imóvel:** não existe na tabela agregada; cada modelagem monta o seu (ver `modelagem/`).
+- **Colunas:** o conjunto é largo de propósito; cada etapa seguinte escolhe o que usa.

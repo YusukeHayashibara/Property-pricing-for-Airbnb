@@ -1,55 +1,56 @@
-# Data dictionary — modeling outputs (Phase 3)
+# Dicionário de dados: saídas da modelagem (Fase 3)
 
-Produced by `modelagem/leonardo/scripts/run_hedonic_model.py` / `modelagem/leonardo/notebooks/modelagem_hedonica.ipynb` and
-`modelagem/leonardo/scripts/run_investment_score.py` / `modelagem/leonardo/notebooks/score_investimento.ipynb`. Design: `modelagem/leonardo/docs/modelagem-hedonica.md`
-and `modelagem/leonardo/docs/score-investimento.md`. `data/processed/` is git-ignored; `outputs/` tables are versioned.
+Gerado por `modelagem/leonardo/scripts/run_hedonic_model.py` / `modelagem/leonardo/notebooks/modelagem_hedonica.ipynb`
+e `modelagem/leonardo/scripts/run_investment_score.py` / `modelagem/leonardo/notebooks/score_investimento.ipynb`.
+Desenho: `modelagem/leonardo/docs/modelagem-hedonica.md` e `modelagem/leonardo/docs/score-investimento.md`.
+`data/processed/` fica fora do git; as tabelas de `outputs/` são versionadas.
 
 ## `data/processed/listings_oof_predictions.csv`
 
-One row per listing (same ids as `listings_aggregated.csv`). Predictions are **out-of-fold** (grouped by
-host): the listing and all listings of its host were outside the training set.
+Uma linha por anúncio (os mesmos ids de `listings_aggregated.csv`). As predições são **fora da dobra**
+(agrupadas por anfitrião): o anúncio e todos os anúncios do mesmo anfitrião ficaram fora do treino.
 
-| Column | Meaning |
+| Coluna | Significado |
 |---|---|
-| `id` | listing id |
-| `p_active` | P(estimated occupancy > 0) |
-| `mu_logrev` | E[log estimated revenue \| active], from the stage-2 regressor |
-| `fold` | fold in which the listing was predicted |
-| `receita_esperada` | `p_active × exp(mu_logrev) × Duan factor` (R$/year, estimated) |
+| `id` | Id do anúncio |
+| `p_active` | P(ocupação estimada > 0) |
+| `mu_logrev` | E[log da receita estimada \| ativo], do regressor do estágio 2 |
+| `fold` | Dobra em que o anúncio foi previsto |
+| `receita_esperada` | `p_active × exp(mu_logrev) × fator de Duan` (R$/ano, estimada) |
 
 ## `outputs/modelagem/`
 
-| File | Content |
+| Arquivo | Conteúdo |
 |---|---|
-| `ablacao_host.csv`, `ablacao_distrito.csv` | cumulative feature-block ablation of stage 2: `bloco_adicionado`, `n_features`, `esquema_cv`, `n`, `r2`, `mae_log`, `spearman` |
-| `baselines.csv` | cell-mean baselines without a model, same metrics, both CV schemes |
-| `metricas_modelo_final.csv` | stage 2 (`r2`, `mae_log`, `spearman`), stage 1 (`taxa_ativos`, `auc`, `brier`), `smear` (Duan factor) |
-| `calibracao_decis.csv` | per decile of expected revenue: `n`, `esperada`, `observada` (inactive = 0), `razao` |
+| `ablacao_host.csv`, `ablacao_distrito.csv` | Ablação cumulativa por bloco de variáveis no estágio 2: `bloco_adicionado`, `n_features`, `esquema_cv`, `n`, `r2`, `mae_log`, `spearman` |
+| `baselines.csv` | Médias por célula, sem modelo, com as mesmas métricas e os dois esquemas de validação |
+| `metricas_modelo_final.csv` | Estágio 2 (`r2`, `mae_log`, `spearman`), estágio 1 (`taxa_ativos`, `auc`, `brier`) e `smear` (fator de Duan) |
+| `calibracao_decis.csv` | Por decil da receita esperada: `n`, `esperada`, `observada` (inativo = 0), `razao` |
 
 ## `outputs/score/`
 
-`celulas_distrito_perfil.csv` — every distrito × profile cell. `ranking_score.csv` — eligible cells only,
-with the same columns plus uncertainty and stability.
+`celulas_distrito_perfil.csv` traz todas as células distrito × perfil. `ranking_score.csv` traz só as células
+elegíveis, com as mesmas colunas mais incerteza e estabilidade.
 
-| Column | Meaning |
+| Coluna | Significado |
 |---|---|
-| `distrito`, `perfil` | cell key; profile = `room_type \| capacity band` (`1-2`, `3-4`, `5+`) |
-| `n_anuncios`, `n_ativos` | listings and active listings in the cell |
-| `receita_esperada` | mean out-of-fold expected revenue of the cell (R$/year, estimated) |
-| `receita_obs`, `n_obs` | mean estimated revenue observed (inactive = 0) and listings with a known value |
-| `iptu_venal_m2_median`, `crime_*`, `poidens_total`, `poi_total`, `crime_source`, `regiao5` | distrito columns (see `docs/data-dictionary-aggregation.md`); `crime_km2` = rate × population / 1e5 / area |
-| `crime_imputado`, `poi_zero` | quality flags (crime inherited from nearest distrito; distrito with 0 OSM POIs) |
-| `retorno_log`, `turismo_log`, `risco_log` | raw components |
-| `pct_retorno`, `pct_turismo`, `pct_risco` | normalized components within the profile (`pct_risco` = lower risk is higher) |
-| `score`, `rank_perfil` | score 0–100 and rank within the profile (1 = best) |
-| `retorno_rel` | `receita_esperada / iptu_venal_m2_median` (display only) |
-| `elegivel`, `motivo_exclusao` | whether the cell has a score and, if not, why |
-| `score_p05/p50/p95`, `rank_p05/p95`, `prob_top10_bootstrap` | bootstrap of the listings within the cell |
-| `rank_pesos_p05/mediana/p95`, `freq_top10_pesos` | random-weights Monte Carlo |
-| `n_cenarios_aplicaveis`, `freq_top10_cenarios` | scenarios applied and share of them with the cell in the top 10 |
-| `alerta_amostra`, `estavel` | `n_anuncios < 30`; stable = bootstrap ≥ 0.5, weights ≥ 0.8, scenarios ≥ 0.8 |
+| `distrito`, `perfil` | Chave da célula; perfil = `room_type \| faixa de capacidade` (`1-2`, `3-4`, `5+`) |
+| `n_anuncios`, `n_ativos` | Anúncios e anúncios ativos na célula |
+| `receita_esperada` | Média da receita esperada fora da dobra na célula (R$/ano, estimada) |
+| `receita_obs`, `n_obs` | Média da receita estimada observada (inativo = 0) e número de anúncios com valor conhecido |
+| `iptu_venal_m2_median`, `crime_*`, `poidens_total`, `poi_total`, `crime_source`, `regiao5` | Colunas do distrito (ver `docs/data-dictionary-aggregation.md`); `crime_km2` = taxa × população / 1e5 / área |
+| `crime_imputado`, `poi_zero` | Sinais de qualidade (crime herdado do distrito mais próximo; distrito com 0 POIs no OSM) |
+| `retorno_log`, `turismo_log`, `risco_log` | Componentes brutos |
+| `pct_retorno`, `pct_turismo`, `pct_risco` | Componentes normalizados dentro do perfil (em `pct_risco`, risco menor dá valor maior) |
+| `score`, `rank_perfil` | Score de 0 a 100 e posição dentro do perfil (1 = melhor) |
+| `retorno_rel` | `receita_esperada / iptu_venal_m2_median` (só para exibição) |
+| `elegivel`, `motivo_exclusao` | Se a célula tem score e, se não tem, por quê |
+| `score_p05/p50/p95`, `rank_p05/p95`, `prob_top10_bootstrap` | Bootstrap dos anúncios dentro da célula |
+| `rank_pesos_p05/mediana/p95`, `freq_top10_pesos` | Monte Carlo com pesos aleatórios |
+| `n_cenarios_aplicaveis`, `freq_top10_cenarios` | Cenários aplicados e parcela deles em que a célula fica no top 10 |
+| `alerta_amostra`, `estavel` | `n_anuncios < 30`; estável = bootstrap ≥ 0,5, pesos ≥ 0,8 e cenários ≥ 0,8 |
 
-`sensibilidade_pesos_perfil.csv` — per profile: median and p05 Spearman and top-10 overlap with the base
-ranking under random weights. `sensibilidade_cenarios.csv` — per scenario and profile: Spearman and
-top-10 overlap with the base. `parametros.json` — parameters of the run.
-(The `top10` in column names follows `--top-n`.)
+`sensibilidade_pesos_perfil.csv` traz, por perfil, a mediana e o p05 do Spearman e da sobreposição do top 10 com o
+ranking base quando os pesos são sorteados. `sensibilidade_cenarios.csv` traz, por cenário e perfil, o Spearman e a
+sobreposição do top 10 com o ranking base. `parametros.json` guarda os parâmetros da rodada.
+(O `top10` nos nomes das colunas segue o `--top-n`.)
