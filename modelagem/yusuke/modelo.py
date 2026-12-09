@@ -10,6 +10,7 @@ O treino e a avaliação estão em modelagem/yusuke/notebooks/modelagem.ipynb; a
 e o simulador (`avaliar_casa`). Só entram como features coisas que o dono da casa sabe informar:
 nada de reviews, notas, histórico do anfitrião ou mínimo de noites.
 """
+
 import json
 import unicodedata
 from pathlib import Path
@@ -24,9 +25,9 @@ PROC, EXT, RAW = RAIZ / "data" / "processed", RAIZ / "data" / "external", RAIZ /
 DIR_MODELO = PROC / "modelo"
 
 SEED = 42
-CENTRO = (-23.5505, -46.6333)       # Praça da Sé (mesmo marco do eda_agregado)
+CENTRO = (-23.5505, -46.6333)  # Praça da Sé (mesmo marco do eda_agregado)
 MAX_QUOTE_NIGHTS, OUTLIER_K = 3, 3.0  # mesmo recorte de preço comparável do eda_agregado (price_ok)
-K_VIZINHOS = 15                       # vizinhos para a feature espacial de preço
+K_VIZINHOS = 15  # vizinhos para a feature espacial de preço
 QUANTIS = (0.1, 0.5, 0.9)
 RAIO_TERRA_KM = 6371.0
 
@@ -45,16 +46,42 @@ def haversine_km(lat, lon, lat0, lon0):
 # ---------------------------------------------------------------------------------------------
 # Dados
 # ---------------------------------------------------------------------------------------------
-COLS_LISTINGS = ["id", "host_id", "listing_url", "picture_url", "latitude", "longitude", "distrito", "regiao5",
-                 "property_type", "room_type", "accommodates", "bathrooms", "bathrooms_text", "bedrooms",
-                 "beds", "price_num", "price_quote_checkin_date", "price_quote_checkout_date", "last_scraped",
-                 "first_review", "number_of_reviews_ltm", "estimated_occupancy_l365d", "estimated_revenue_l365d"]
+COLS_LISTINGS = [
+    "id",
+    "host_id",
+    "listing_url",
+    "picture_url",
+    "latitude",
+    "longitude",
+    "distrito",
+    "regiao5",
+    "property_type",
+    "room_type",
+    "accommodates",
+    "bathrooms",
+    "bathrooms_text",
+    "bedrooms",
+    "beds",
+    "price_num",
+    "price_quote_checkin_date",
+    "price_quote_checkout_date",
+    "last_scraped",
+    "first_review",
+    "number_of_reviews_ltm",
+    "estimated_occupancy_l365d",
+    "estimated_revenue_l365d",
+]
 
 
 def carregar_anuncios():
     """listings_aggregated + amenities, com log-preço, `price_ok` e as features do imóvel."""
     d = pd.read_csv(PROC / "listings_aggregated.csv", usecols=COLS_LISTINGS, low_memory=False)
-    for c in ["price_quote_checkin_date", "price_quote_checkout_date", "last_scraped", "first_review"]:
+    for c in [
+        "price_quote_checkin_date",
+        "price_quote_checkout_date",
+        "last_scraped",
+        "first_review",
+    ]:
         d[c] = pd.to_datetime(d[c], errors="coerce")
     d["quote_nights"] = (d["price_quote_checkout_date"] - d["price_quote_checkin_date"]).dt.days
     d["log_price"] = np.log(d["price_num"])
@@ -63,7 +90,11 @@ def carregar_anuncios():
     curto = d["log_price"].where(d["quote_nights"] <= MAX_QUOTE_NIGHTS).dropna()
     q1, q3 = curto.quantile([0.25, 0.75])
     lo, hi = q1 - OUTLIER_K * (q3 - q1), q3 + OUTLIER_K * (q3 - q1)
-    d["price_ok"] = d["price_num"].notna() & (d["quote_nights"] <= MAX_QUOTE_NIGHTS) & d["log_price"].between(lo, hi)
+    d["price_ok"] = (
+        d["price_num"].notna()
+        & (d["quote_nights"] <= MAX_QUOTE_NIGHTS)
+        & d["log_price"].between(lo, hi)
+    )
 
     am = pd.read_csv(PROC / "Airbnb" / "amenities.csv")
     am = am[["id"] + [c for c in am.columns if c.startswith(("am_", "decl_")) and c != "am_count"]]
@@ -86,10 +117,17 @@ def montar_features(d, categorias=None):
     X = pd.DataFrame(index=d.index)
     if categorias is None:
         top = d["property_type"].value_counts().index[:20].tolist()
-        categorias = {"room_type": sorted(d["room_type"].dropna().unique()), "property_type": top + ["Outros"]}
+        categorias = {
+            "room_type": sorted(d["room_type"].dropna().unique()),
+            "property_type": top + ["Outros"],
+        }
     pt = d["property_type"].where(d["property_type"].isin(categorias["property_type"]), "Outros")
-    X["room_type"] = pd.Categorical(d["room_type"], categories=categorias["room_type"]).codes.astype(float)
-    X["property_type"] = pd.Categorical(pt, categories=categorias["property_type"]).codes.astype(float)
+    X["room_type"] = pd.Categorical(
+        d["room_type"], categories=categorias["room_type"]
+    ).codes.astype(float)
+    X["property_type"] = pd.Categorical(pt, categories=categorias["property_type"]).codes.astype(
+        float
+    )
     X.loc[X["room_type"] < 0, "room_type"] = np.nan
     X.loc[X["property_type"] < 0, "property_type"] = np.nan
     for c in ["accommodates", "bedrooms", "beds", "bathrooms"]:
@@ -154,8 +192,14 @@ class VizinhancaPreco:
 
 
 def _gbm(loss="squared_error", quantile=None, cat_mask=None):
-    kw = dict(max_iter=500, learning_rate=0.05, min_samples_leaf=30, l2_regularization=1.0,
-              random_state=SEED, categorical_features=cat_mask)
+    kw = dict(
+        max_iter=500,
+        learning_rate=0.05,
+        min_samples_leaf=30,
+        l2_regularization=1.0,
+        random_state=SEED,
+        categorical_features=cat_mask,
+    )
     if loss == "quantile":
         kw.update(loss="quantile", quantile=quantile)
     return HistGradientBoostingRegressor(**kw)
@@ -175,8 +219,13 @@ class ModeloDiaria:
 
     def fit(self, X, y, host):
         if self.usar_vizinhanca:
-            self.viz = VizinhancaPreco().fit(X["latitude"].values, X["longitude"].values, y, host,
-                                             X["accommodates"].clip(lower=1).values)
+            self.viz = VizinhancaPreco().fit(
+                X["latitude"].values,
+                X["longitude"].values,
+                y,
+                host,
+                X["accommodates"].clip(lower=1).values,
+            )
             v = self.viz.transform_treino()
         else:
             v = None
@@ -188,11 +237,20 @@ class ModeloDiaria:
         return self
 
     def predict(self, X):
-        v = self.viz.transform(X["latitude"].values, X["longitude"].values) if self.usar_vizinhanca else None
+        v = (
+            self.viz.transform(X["latitude"].values, X["longitude"].values)
+            if self.usar_vizinhanca
+            else None
+        )
         M = self._matriz(X, v).values
-        p = pd.DataFrame({f"q{int(q * 100)}": m.predict(M) for q, m in self.modelos.items()}, index=X.index)
+        p = pd.DataFrame(
+            {f"q{int(q * 100)}": m.predict(M) for q, m in self.modelos.items()}, index=X.index
+        )
         # quantis não podem cruzar; a correção conformal alarga (ou estreita) o intervalo de 80%
-        p["q10"], p["q90"] = np.minimum(p["q10"], p["q50"]) - self.correcao, np.maximum(p["q90"], p["q50"]) + self.correcao
+        p["q10"], p["q90"] = (
+            np.minimum(p["q10"], p["q50"]) - self.correcao,
+            np.maximum(p["q90"], p["q50"]) + self.correcao,
+        )
         return p
 
     def calibrar(self, y, pred_oof, cobertura=0.8):
@@ -206,6 +264,7 @@ class ModeloDiaria:
 def prever_oof(X, y, host, cols, n_splits=5, usar_vizinhanca=True):
     """Previsões fora da amostra com GroupKFold por anfitrião (nenhum anfitrião em treino e teste)."""
     from sklearn.model_selection import GroupKFold
+
     out = []
     for tr, te in GroupKFold(n_splits).split(X, y, host):
         m = ModeloDiaria(cols, usar_vizinhanca).fit(X.iloc[tr], y[tr], host[tr])
@@ -215,10 +274,14 @@ def prever_oof(X, y, host, cols, n_splits=5, usar_vizinhanca=True):
 
 def metricas(y, pred):
     from sklearn.metrics import r2_score
+
     erro = np.abs(np.expm1(pred["q50"] - y))
-    return {"R² (log)": r2_score(y, pred["q50"]), "erro % mediano": 100 * np.median(erro),
-            "cobertura 80%": 100 * np.mean((y >= pred["q10"]) & (y <= pred["q90"])),
-            "largura mediana (×)": float(np.median(np.exp(pred["q90"] - pred["q10"])))}
+    return {
+        "R² (log)": r2_score(y, pred["q50"]),
+        "erro % mediano": 100 * np.median(erro),
+        "cobertura 80%": 100 * np.mean((y >= pred["q10"]) & (y <= pred["q90"])),
+        "largura mediana (×)": float(np.median(np.exp(pred["q90"] - pred["q10"]))),
+    }
 
 
 # ---------------------------------------------------------------------------------------------
@@ -226,14 +289,19 @@ def metricas(y, pred):
 # ---------------------------------------------------------------------------------------------
 def moran_knn(valores, lat, lon, k=8, n_perm=199, seed=SEED):
     from scipy import sparse
+
     z = np.asarray(valores, float) - np.mean(valores)
     tree = BallTree(np.radians(np.c_[lat, lon]), metric="haversine")
     _, idx = tree.query(np.radians(np.c_[lat, lon]), k=k + 1)
     n = len(z)
-    W = sparse.csr_matrix((np.full(n * k, 1 / k), (np.repeat(np.arange(n), k), idx[:, 1:].ravel())), shape=(n, n))
+    W = sparse.csr_matrix(
+        (np.full(n * k, 1 / k), (np.repeat(np.arange(n), k), idx[:, 1:].ravel())), shape=(n, n)
+    )
     I = float(z @ (W @ z) / (z @ z))
     rng = np.random.default_rng(seed)
-    perm = np.array([(lambda zp: zp @ (W @ zp) / (zp @ zp))(rng.permutation(z)) for _ in range(n_perm)])
+    perm = np.array(
+        [(lambda zp: zp @ (W @ zp) / (zp @ zp))(rng.permutation(z)) for _ in range(n_perm)]
+    )
     return {"I": I, "p_sim": (1 + np.sum(perm >= I)) / (n_perm + 1), "E[I]": -1 / (n - 1)}
 
 
@@ -246,7 +314,9 @@ Q_OCUP = (0.1, 0.25, 0.5, 0.75, 0.9)
 def perfil(room_type, accommodates):
     """Perfil = (inteiro | quarto) × faixa de capacidade."""
     tipo = np.where(pd.Series(room_type).eq("Entire home/apt"), "inteiro", "quarto")
-    cap = pd.cut(pd.Series(accommodates).astype(float), [0, 2, 4, np.inf], labels=["1-2", "3-4", "5+"]).astype(str)
+    cap = pd.cut(
+        pd.Series(accommodates).astype(float), [0, 2, 4, np.inf], labels=["1-2", "3-4", "5+"]
+    ).astype(str)
     return pd.Series(tipo, index=cap.index) + " " + cap
 
 
@@ -276,8 +346,10 @@ def tabela_ocupacao(d, tipologia, m=15):
     nivel_perfil = resumo(ativos, ["perfil"])
     nivel_tip = resumo(ativos, ["tipologia", "perfil"])
     nivel_dist = resumo(ativos, ["distrito", "perfil"])
-    inat = {k: base.groupby(list(k))["inativo"].agg(["mean", "size"])
-            for k in (("perfil",), ("tipologia", "perfil"), ("distrito", "perfil"))}
+    inat = {
+        k: base.groupby(list(k))["inativo"].agg(["mean", "size"])
+        for k in (("perfil",), ("tipologia", "perfil"), ("distrito", "perfil"))
+    }
 
     def encolher(valor, n, pai):
         return (n * valor + m * pai) / (n + m)
@@ -306,9 +378,18 @@ def tabela_ocupacao(d, tipologia, m=15):
             if (dist, pf) in inat[("distrito", "perfil")].index:
                 r = inat[("distrito", "perfil")].loc[(dist, pf)]
                 pi = encolher(r["mean"], r["size"], pi)
-            q = np.maximum.accumulate(np.clip(q, 0, 365))   # quantis em ordem e dentro do ano
-            linhas.append({"distrito": dist, "perfil": pf, "tipologia": tip, "n_distrito": n,
-                           "n_tipologia": n_tip, **dict(zip(qcols, q)), "p_inativo": float(pi)})
+            q = np.maximum.accumulate(np.clip(q, 0, 365))  # quantis em ordem e dentro do ano
+            linhas.append(
+                {
+                    "distrito": dist,
+                    "perfil": pf,
+                    "tipologia": tip,
+                    "n_distrito": n,
+                    "n_tipologia": n_tip,
+                    **dict(zip(qcols, q)),
+                    "p_inativo": float(pi),
+                }
+            )
     return pd.DataFrame(linhas).set_index(["distrito", "perfil"])
 
 
@@ -346,11 +427,14 @@ def simular_receita(q10, q50, q90, quantis_ocup, n=5000, seed=SEED):
 # ---------------------------------------------------------------------------------------------
 # [E] Investimento: IPTU por distrito × tipo
 # ---------------------------------------------------------------------------------------------
-RES = ["Residência", "Apartamento Em Condomínio",
-       "Residência E Outro Uso (Predominância Residencial)",
-       "Residência Coletiva, Exclusive Cortiço (Mais De Uma Residência No Lote)",
-       "Prédio De Apartamento, Não Em Condomínio, De Uso Exclusivamente Residencial",
-       "Flat Residencial Em Condomínio"]
+RES = [
+    "Residência",
+    "Apartamento Em Condomínio",
+    "Residência E Outro Uso (Predominância Residencial)",
+    "Residência Coletiva, Exclusive Cortiço (Mais De Uma Residência No Lote)",
+    "Prédio De Apartamento, Não Em Condomínio, De Uso Exclusivamente Residencial",
+    "Flat Residencial Em Condomínio",
+]
 
 
 def carregar_iptu():
@@ -358,19 +442,35 @@ def carregar_iptu():
 
     Mesmo cálculo de initialAnalysis/distribuicao_valor_m2_distrito.ipynb.
     """
-    cols = ["numero_contribuinte", "finalidade_imovel", "valor_terreno", "valor_construcao",
-            "area_terreno", "area_construida", "fracao_ideal", "fator_obsolescencia"]
-    it = pd.read_csv(PROC / "IPTU" / "iptu_2025_clean.csv", usecols=cols, dtype={"numero_contribuinte": str})
+    cols = [
+        "numero_contribuinte",
+        "finalidade_imovel",
+        "valor_terreno",
+        "valor_construcao",
+        "area_terreno",
+        "area_construida",
+        "fracao_ideal",
+        "fator_obsolescencia",
+    ]
+    it = pd.read_csv(
+        PROC / "IPTU" / "iptu_2025_clean.csv", usecols=cols, dtype={"numero_contribuinte": str}
+    )
     q2d = pd.read_csv(EXT / "quadra_to_distrito.csv", dtype={"sq": str}).set_index("sq")["distrito"]
-    it["sq"] = it["numero_contribuinte"].str.zfill(11).str[:6]   # setor + quadra fiscal
+    it["sq"] = it["numero_contribuinte"].str.zfill(11).str[:6]  # setor + quadra fiscal
     it["distrito"] = it["sq"].map(q2d)
-    r = it[it["finalidade_imovel"].isin(RES) & it["distrito"].notna() & (it["area_construida"] > 0)].copy()
+    r = it[
+        it["finalidade_imovel"].isin(RES) & it["distrito"].notna() & (it["area_construida"] > 0)
+    ].copy()
     del it
-    r["venal_m2"] = (r["area_terreno"] * r["fracao_ideal"] * r["valor_terreno"]
-                     + r["area_construida"] * r["valor_construcao"] * r["fator_obsolescencia"]) / r["area_construida"]
+    r["venal_m2"] = (
+        r["area_terreno"] * r["fracao_ideal"] * r["valor_terreno"]
+        + r["area_construida"] * r["valor_construcao"] * r["fator_obsolescencia"]
+    ) / r["area_construida"]
     lo, hi = r["venal_m2"].quantile([0.001, 0.999])
     r = r[r["venal_m2"].between(lo, hi)]
-    r["tipo"] = np.where(r["finalidade_imovel"].str.contains("Apartamento|Flat"), "apartamento", "casa")
+    r["tipo"] = np.where(
+        r["finalidade_imovel"].str.contains("Apartamento|Flat"), "apartamento", "casa"
+    )
     return r[["distrito", "sq", "tipo", "venal_m2", "area_construida"]]
 
 
@@ -386,13 +486,23 @@ def tipo_imovel(property_type):
 # ---------------------------------------------------------------------------------------------
 def carregar_bundle(path=DIR_MODELO / "modelo.joblib"):
     import joblib
+
     return joblib.load(path)
 
 
 # amenity do checklist → coluna decl_* correspondente (text_processing.ipynb)
-DECL = {"pool": "decl_pool", "gym": "decl_gym", "elevator": "decl_elevator", "air_conditioning": "decl_aircon",
-        "washer": "decl_washer", "dedicated_workspace": "decl_workspace", "balcony": "decl_balcony",
-        "parking": "decl_parking", "bbq": "decl_bbq", "city_view": "decl_cityview"}
+DECL = {
+    "pool": "decl_pool",
+    "gym": "decl_gym",
+    "elevator": "decl_elevator",
+    "air_conditioning": "decl_aircon",
+    "washer": "decl_washer",
+    "dedicated_workspace": "decl_workspace",
+    "balcony": "decl_balcony",
+    "parking": "decl_parking",
+    "bbq": "decl_bbq",
+    "city_view": "decl_cityview",
+}
 
 
 def _casa_para_frame(casa, bundle):
@@ -440,6 +550,7 @@ def avaliar_casa(casa, bundle, foto=None, n_sim=5000, distritos_alternativos=Tru
     emb = None
     if foto is not None and bundle.get("modelo_B") is not None:
         from src.imagens import embedding_clip
+
         emb = embedding_clip([foto])[0]
     p = prever_diaria(row, bundle, emb)
 
@@ -452,12 +563,20 @@ def avaliar_casa(casa, bundle, foto=None, n_sim=5000, distritos_alternativos=Tru
     custo, custo_lo, custo_hi = custo_imovel(dist, tipo, casa.get("area_m2", np.nan), bundle)
 
     out = {
-        "distrito": dist, "perfil": pf, "tipo_iptu": tipo,
-        "diaria": {"p10": np.exp(p["q10"]), "p50": np.exp(p["q50"]), "p90": np.exp(p["q90"]),
-                   "ajuste_foto_%": 100 * np.expm1(p["ajuste_foto"])},
+        "distrito": dist,
+        "perfil": pf,
+        "tipo_iptu": tipo,
+        "diaria": {
+            "p10": np.exp(p["q10"]),
+            "p50": np.exp(p["q50"]),
+            "p90": np.exp(p["q90"]),
+            "ajuste_foto_%": 100 * np.expm1(p["ajuste_foto"]),
+        },
         "ocupacao_noites": dict(zip([f"p{int(x * 100)}" for x in Q_OCUP], qocc)),
         "p_inativo": float(oc["p_inativo"]),
-        "receita_anual": {k: float(np.percentile(rec, v)) for k, v in (("p10", 10), ("p50", 50), ("p90", 90))},
+        "receita_anual": {
+            k: float(np.percentile(rec, v)) for k, v in (("p10", 10), ("p50", 50), ("p90", 90))
+        },
         "custo_estimado": custo,
         "custo_faixa_picos": (custo_lo, custo_hi),
         "yield_bruto_%": 100 * float(np.median(rec)) / custo if custo == custo else np.nan,
@@ -473,6 +592,7 @@ def avaliar_casa(casa, bundle, foto=None, n_sim=5000, distritos_alternativos=Tru
 def localizar_distrito(lat, lon, bundle):
     """Distrito que contém o ponto (polígonos do GeoSampa); fora deles, o centro mais próximo."""
     from shapely.geometry import Point
+
     pol = bundle["poligonos"]
     dentro = pol[pol.contains(Point(lon, lat))]
     if len(dentro):
@@ -499,7 +619,9 @@ def conceitos_foto(emb, bundle):
     """z de cada conceito (limpeza, luz, decoração…) da foto em relação às capas da amostra."""
     eixos = bundle["eixos_conceitos"]
     s = eixos.values @ emb
-    return pd.Series((s - bundle["conceitos_media"]) / bundle["conceitos_dp"], index=eixos.index).round(2)
+    return pd.Series(
+        (s - bundle["conceitos_media"]) / bundle["conceitos_dp"], index=eixos.index
+    ).round(2)
 
 
 class AjusteFoto:
@@ -516,10 +638,12 @@ class AjusteFoto:
         from sklearn.decomposition import PCA
         from sklearn.linear_model import Ridge
         from sklearn.pipeline import make_pipeline
+
         return make_pipeline(PCA(self.n_comp, random_state=SEED), Ridge(self.alpha))
 
     def oof(self, emb, resid, grupos, n_splits=5):
         from sklearn.model_selection import GroupKFold
+
         p = np.zeros(len(resid))
         for tr, te in GroupKFold(n_splits).split(emb, resid, grupos):
             p[te] = self._pipe().fit(emb[tr], resid[tr]).predict(emb[te])
@@ -545,10 +669,14 @@ def comparaveis(row, bundle, emb=None, n=5, raio_km=3.0):
     perto = c[c["km"] <= raio_km]
     if len(perto) < 20:
         perto = c.nsmallest(50, "km")
-    dif = (np.abs(np.log(perto["accommodates"].clip(lower=1)) - np.log(max(row.loc[0, "accommodates"], 1)))
-           + 0.5 * np.abs(perto["bedrooms"].fillna(1) - row.loc[0, "bedrooms"])
-           + 0.5 * np.abs(perto["bathrooms"].fillna(1) - row.loc[0, "bathrooms"])
-           + perto["km"] / raio_km)
+    dif = (
+        np.abs(
+            np.log(perto["accommodates"].clip(lower=1)) - np.log(max(row.loc[0, "accommodates"], 1))
+        )
+        + 0.5 * np.abs(perto["bedrooms"].fillna(1) - row.loc[0, "bedrooms"])
+        + 0.5 * np.abs(perto["bathrooms"].fillna(1) - row.loc[0, "bathrooms"])
+        + perto["km"] / raio_km
+    )
     perto = perto.assign(dissimilaridade=dif)
     if emb is not None and "emb_ids" in bundle:
         pos = pd.Series(np.arange(len(bundle["emb_ids"])), index=bundle["emb_ids"])
@@ -556,9 +684,22 @@ def comparaveis(row, bundle, emb=None, n=5, raio_km=3.0):
         sim = pd.Series(np.nan, index=perto.index)
         sim[tem] = bundle["emb"][pos[perto.loc[tem, "id"]].values] @ emb
         perto["sim_foto"] = sim
-        perto["dissimilaridade"] = perto["dissimilaridade"] + (1 - perto["sim_foto"].fillna(perto["sim_foto"].min() if tem.any() else 0.7)) * 3
-    cols = ["id", "listing_url", "distrito", "km", "accommodates", "bedrooms", "bathrooms", "price_num",
-            "estimated_occupancy_l365d", "estimated_revenue_l365d"] + (["sim_foto"] if "sim_foto" in perto else [])
+        perto["dissimilaridade"] = (
+            perto["dissimilaridade"]
+            + (1 - perto["sim_foto"].fillna(perto["sim_foto"].min() if tem.any() else 0.7)) * 3
+        )
+    cols = [
+        "id",
+        "listing_url",
+        "distrito",
+        "km",
+        "accommodates",
+        "bedrooms",
+        "bathrooms",
+        "price_num",
+        "estimated_occupancy_l365d",
+        "estimated_revenue_l365d",
+    ] + (["sim_foto"] if "sim_foto" in perto else [])
     return perto.nsmallest(n, "dissimilaridade")[cols].reset_index(drop=True)
 
 
@@ -577,8 +718,16 @@ def e_se_outro_distrito(casa, bundle, n_sim=2000):
         qocc = oc[[f"p{int(x * 100)}" for x in Q_OCUP]].values.astype(float)
         rec, _, _ = simular_receita(p["q10"], p["q50"], p["q90"], qocc, n_sim)
         custo = custo_imovel(dist, tipo, casa.get("area_m2", np.nan), bundle)[0]
-        linhas.append({"distrito": dist, "diaria_p50": np.exp(p["q50"]), "ocupacao_p50": qocc[2],
-                       "receita_p50": float(np.median(rec)), "p_inativo": float(oc["p_inativo"]),
-                       "custo": custo, "yield_%": 100 * float(np.median(rec)) / custo,
-                       "crime_violento_mil": bundle["crime"].get(dist, np.nan)})
+        linhas.append(
+            {
+                "distrito": dist,
+                "diaria_p50": np.exp(p["q50"]),
+                "ocupacao_p50": qocc[2],
+                "receita_p50": float(np.median(rec)),
+                "p_inativo": float(oc["p_inativo"]),
+                "custo": custo,
+                "yield_%": 100 * float(np.median(rec)) / custo,
+                "crime_violento_mil": bundle["crime"].get(dist, np.nan),
+            }
+        )
     return pd.DataFrame(linhas).set_index("distrito").sort_values("yield_%", ascending=False)
