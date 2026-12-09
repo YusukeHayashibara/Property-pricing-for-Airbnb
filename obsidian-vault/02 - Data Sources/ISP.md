@@ -1,35 +1,51 @@
-# ISP
+# ISP → SSP-SP
 
-**Role:** Risk
+**Papel:** risco
 
-## What it provides
+> #decision (2026-09-07): a fonte de São Paulo é a **SSP-SP** (Secretaria da Segurança Pública do Estado de São
+> Paulo). A nota mantém o nome "ISP" para não quebrar os links; o ISP-RJ não é mais usado.
 
-> #decision (2026-09-07): the São Paulo source is **SSP-SP** (Secretaria da Segurança Pública do Estado de São Paulo). This note keeps the name "ISP" for continuity; the Rio source (ISP-RJ) is no longer used.
+## O que fornece
 
-Monthly occurrence counts by **Delegacia de Polícia (DP)** and crime type (`NATUREZA2`), for 2024 and 2025 (12 monthly files in `data/raw/ISP/`, consolidated in `data/processed/ISP/dados_criminais_sao_paulo_2025.csv`; 94 DPs in the municipality). EDA: `notebooks/crime_analysis.ipynb`.
+Contagem mensal de ocorrências por **Delegacia de Polícia (DP)** e tipo de crime (`NATUREZA2`), para 2024 e 2025
+(12 arquivos mensais em `data/raw/ISP/`, consolidados em
+`data/processed/ISP/dados_criminais_sao_paulo_2025.csv`; 94 DPs no município). EDA:
+`notebooks/initialAnalysis/crime_analysis.ipynb`.
 
-## How we use it
+## Como usamos
 
-Crime risk adjustment on the investment score — same causal chain step described in [[01 - Project Overview]]:
+- Correspondência revisada DP → distrito (`data/reference/dp_distrito_crosswalk.csv`; 22 das 94 linhas do rascunho
+  corrigidas em 2026-11-03). 76 distritos têm DP própria; os 20 restantes herdam a **taxa** do distrito mais
+  próximo.
+- Crime por 100 mil moradores (população IBGE 2022): `crime_total_100k`, `crime_violento_100k`,
+  `crime_patrimonial_100k`.
+- Na escolha de distritos por Pareto (Yusuke): **crime violento** é um dos quatro objetivos.
+- No score (Leonardo): risco = crime total por 100 mil, como penalidade (peso 0,25). **Não é variável do modelo
+  de receita**: entra como decisão de negócio.
 
-```
-cost → Airbnb revenue → tourist appeal → crime risk → investment score
-```
+## Limitações conhecidas
 
-## Known limitations
+- As áreas das DPs não coincidem com os distritos; a sede da DP é um substituto para a área atendida
+  (tratamento A). Veja [[09 - Spatial Aggregation]].
+- Subnotificação e atraso de registro são problemas conhecidos de estatísticas públicas de crime; vale a ressalva
+  no relatório.
+- A EDA espacial não encontrou associação entre crime e o prêmio de preço (Moran bivariado = 0,00), nem com a
+  receita depois de controlar pelos POIs.
 
-- AISP / DP boundaries don't necessarily align with neighborhood or microregion boundaries — spatial join/aggregation needed. Approach settled: manual **DP → distrito** crosswalk, crime rate per 100k. See [[09 - Spatial Aggregation]] (incl. the granularity-ceiling treatment A vs B).
-- Reporting lag / underreporting is a known issue with public crime statistics generally — worth a caveat in the final report.
+## Perguntas
 
-## Open questions
-
-- ~~Scope mismatch (Rio vs São Paulo)~~ #decision (2026-09-07): resolved, SSP-SP is the source (see above). `ISP_RJ_BASE_URL` in `.env.example` is obsolete.
-- #open-question Which crime categories are most relevant to guest safety perception: **property vs person**? Measured (2026-11-03): total, `patrimonial` and a street-exposure basket give the same distrito ranking (ρ ≥ 0.995); only crimes against the **person** change it (ρ = 0.69). So the real choice is property vs person; if unsure, keep both as separate features. See `docs/crime-sensitivity.md`.
-- #open-question Time window: measured as irrelevant (2024, 2025, 2024–25 average, each semester: ρ ≥ 0.99), so closing it is cheap. Proposal: full-year 2025.
-- #open-question Denominator: per 100k residents vs per km². Central distritos have few residents and a large floating population, so both inflate them. Real exposure is not measured. See `docs/crime-sensitivity.md`.
+- ~~Diferença de escopo (Rio × São Paulo)~~ #decision (2026-09-07): resolvida, a fonte é a SSP-SP.
+  `ISP_RJ_BASE_URL` no `.env.example` está obsoleta.
+- #open-question Cesta de crimes: **patrimônio × pessoa**? Medido (2026-11-03): total, patrimonial e uma cesta de
+  exposição na rua dão o mesmo ranking (ρ ≥ 0,995); só crimes contra a **pessoa** mudam (ρ = 0,69). Padrões
+  provisórios: total no score, violento no Pareto. Veja `docs/crime-sensitivity.md`.
+- Janela de tempo: medida como irrelevante (2024, 2025, média 2024–25, cada semestre: ρ ≥ 0,99). Proposta: ano
+  de 2025.
+- #open-question Denominador: por 100 mil moradores × por km². Os distritos centrais têm poucos moradores e muita
+  população flutuante, o que infla os dois. A exposição real não é medida.
 
 ## Links
 
-- Method and sensitivity: `../docs/crime-crosswalk-review.md` (DP → distrito crosswalk, 22 of 94 draft rows corrected) and `../docs/crime-sensitivity.md`
-- Population for rates: IBGE Censo 2022, `data/external/populacao_distrito_2022.csv`
+- Método e sensibilidade: `../docs/crime-crosswalk-review.md` e `../docs/crime-sensitivity.md`
+- População: IBGE Censo 2022, `data/external/populacao_distrito_2022.csv`
 - [[05 - Methodology]]

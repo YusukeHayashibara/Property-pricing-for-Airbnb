@@ -1,26 +1,36 @@
-# Google Places / TripAdvisor
+# Google Places / TripAdvisor → OSM
 
-**Role:** Tourism
+**Papel:** turismo
 
-## What it provides
+## O que forneceria
 
-Points of interest, their location, and ratings — used to build a **tourist appeal** signal per region.
+Pontos de interesse (POIs), sua localização e notas, para montar um sinal de **atratividade turística** por
+região.
 
-## How we use it
+## Como usamos hoje
 
-Density/quality of nearby points of interest feeds the tourist-appeal term in the investment score. See [[05 - Methodology]].
+O Google Places **não foi integrado** (sem chave de API, que é paga em escala). No lugar dele, os POIs vêm do
+**OpenStreetMap** (Overpass), agregados por distrito em `poi_*` (contagens por categoria) e `poidens_*`
+(densidade por km²). Veja `docs/data-dictionary-aggregation.md`.
 
-## Known limitations
+- Score (Leonardo): turismo = log(1 + densidade de POIs por km²) (`poidens_total`), peso 0,25. O cenário `sem_distritos_sem_poi`
+  tira os distritos com 0 POI.
+- Simulador (Yusuke): não usa POIs diretamente; a localização entra por latitude/longitude e pelo preço dos
+  vizinhos.
 
-- API quota/cost — Google Places API is not free at scale; budget calls carefully.
-- TripAdvisor may require scraping if no accessible API tier fits the budget — **check terms of use before automated collection** (see `../../README.md` → Notes).
+## Limitações conhecidas
 
-## Open questions
+- O OSM tem viés para o centro; 6 distritos ficam com 0 POI (preenchidos com 0, podem ser dado faltante).
+- A ausência do Google Places será declarada como limitação no relatório.
+- TripAdvisor exigiria raspagem; não foi coletado (verificar termos de uso antes de qualquer coleta automática).
 
-- #open-question Which POI categories count toward "tourist appeal" (beaches, landmarks, restaurants, nightlife)?
-- #open-question API budget / rate limits — who owns the API key? (see `../../.env.example`)
+## Perguntas
+
+- ~~Quem é dono da chave da API?~~ Sem chave; ficou o OSM.
+- #open-question Quais categorias de POI contam como atratividade turística? Hoje o score usa o total
+  (`poidens_total`), somando todas as categorias do OSM.
 
 ## Links
 
-- [[ISP]] — combined with tourist appeal and crime risk in the investment score
+- [[ISP]]: combinado com turismo e crime no score
 - [[05 - Methodology]]

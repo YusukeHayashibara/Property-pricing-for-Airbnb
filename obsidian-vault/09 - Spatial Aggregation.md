@@ -3,275 +3,255 @@ date: 2026-09-07
 tags: [decision, aggregation]
 ---
 
-# Spatial Aggregation Strategy
+# Estratégia de agregação espacial
 
-Resolves the central Phase 1 question from [[Inside Airbnb]]:
+Responde à pergunta central da Fase 1, vinda de [[Inside Airbnb]]:
 
-> How do we spatially join Inside Airbnb listings to the São Paulo cost/risk microregions?
+> Como juntar os anúncios do Inside Airbnb às regiões de custo e risco de São Paulo?
 
-And the related open questions in [[ITBI]] (granularity of the cost source), [[ISP]] (AISP / police-district boundaries don't align), and [[FipeZAP]] (neighborhood vs city-wide index).
+E às perguntas relacionadas em [[ITBI]] (granularidade da fonte de custo), [[ISP]] (as áreas das delegacias não
+coincidem) e [[FipeZAP]] (índice por bairro ou da cidade).
 
-> #decision (2026-09-07): the common spatial unit for the whole pipeline is the **distrito** (São Paulo has 96). Every source is normalized to a `distrito` key before any feature is built. The investment score is produced at the `distrito × property-profile` level. Logged in [[05 - Methodology]].
+> #decision (2026-09-07): a unidade espacial comum do pipeline é o **distrito** (São Paulo tem 96). Toda fonte é
+> normalizada para uma chave `distrito` antes de construir qualquer variável. Registrado em [[05 - Methodology]].
 
-## For the team — what to review
+> **Situação em 2026-12-09:** a agregação está concluída. `notebooks/aggregation.ipynb` gera
+> `listings_aggregated.csv` (42.354 × 192) e `distrito_features.csv` (96 × 113), regenerados em 2026-12-08 com a
+> correspondência revisada e a população. As duas modelagens rodam sobre essas tabelas. O que ainda está em aberto
+> está no checklist abaixo.
 
-This note is the full record of how we picked the spatial unit for the pipeline.
-Read it and push back if the reasoning doesn't hold. Structure:
+## Para o grupo — o que revisar
 
-1. **Why "distrito"** — the argument, and the units we rejected.
-2. **The crime problem** — the one weak spot, and the two ways to handle it.
-3. **Join key, source by source** — how each dataset connects to `distrito`.
-4. **Study results (2026-09-07)** — we actually ran the joins; the numbers are here.
-5. **Next steps** and **What's still missing** — what to do from here.
+Esta nota é o registro completo de como escolhemos a unidade espacial. Leia e conteste se o raciocínio não se
+sustentar. Estrutura:
 
-> **Decision to ratify at the next weekly sync:** distrito as the pipeline unit, and
-> default to crime treatment **A** (impute the DP rate) until Phase 2 says otherwise.
-> If nobody objects, it's settled.
+1. **Por que o distrito** — o argumento e as unidades descartadas.
+2. **O problema do crime** — o ponto fraco e as duas formas de tratá-lo.
+3. **Chave de junção, fonte por fonte** — como cada base chega ao `distrito`.
+4. **Resultados do estudo (2026-09-07)** — as junções foram rodadas; os números estão aqui.
+5. **Próximos passos** e **o que ainda falta**.
 
-### How this was decided
+> **Decisão a ratificar na próxima reunião:** distrito como unidade do pipeline e tratamento **A** do crime
+> (imputar a taxa da DP) como padrão até a Fase 2 dizer o contrário. Se ninguém objetar, está decidido.
 
-A short feasibility study (2026-09-07): the throwaway notebook
-`notebooks/spatial_aggregation_study.ipynb` on branch `feature/spatial-aggregation`
-tested whether the joins actually work; results are written back here. Spec:
-`docs/specs/2026-09-07-spatial-aggregation.md`. No `src/` code was
-written; that is a separate, later decision (see Next steps).
+### Como foi decidido
+
+Um estudo curto de viabilidade (2026-09-07): o notebook descartável
+`notebooks/initialAnalysis/spatial_aggregation_study.ipynb`, feito na branch `feature/spatial-aggregation`,
+testou se as junções funcionam; os resultados estão nesta nota. Especificação:
+`docs/specs/2026-09-07-spatial-aggregation.md`. Nenhum código em `src/` foi escrito nessa etapa.
 
 ---
 
-## Why "distrito" is the right unit
+## Por que o distrito é a unidade certa
 
-The four datasets speak three incompatible spatial vocabularies, and only one carries geometry:
+As quatro bases falam três vocabulários espaciais incompatíveis, e só uma tem geometria:
 
-| Dataset | Spatial key it exposes | Geometry |
+| Base | Chave espacial que expõe | Geometria |
 |---|---|---|
-| [[Inside Airbnb]] `listings.csv` | `neighbourhood_cleansed` = one of the 96 **distritos**; `neighbourhood_group_cleansed` = one of the 32 subprefeituras | latitude / longitude ✔ |
-| [[ITBI]] → **IPTU-SP** `iptu_2025.csv` | `logradouro` + `numero_imovel`, `bairro` (IPTU's own vocabulary), `cep`, `numero_contribuinte` (SQL = setor-quadra-lote) | none |
-| [[ISP]] → **SSP-SP** crime data | `DP` → derived `bairro` (~94 police-district labels), yearly counts | none |
-| [[FipeZAP]] | city-wide index, at best a few macro-zonas for São Paulo | none |
+| [[Inside Airbnb]] `listings.csv` | `neighbourhood_cleansed` = um dos 96 **distritos**; `neighbourhood_group_cleansed` = uma das 32 subprefeituras | latitude / longitude ✔ |
+| [[ITBI]] → **IPTU-SP** `iptu_2025.csv` | `logradouro` + `numero_imovel`, `bairro` (vocabulário próprio do IPTU), `cep`, `numero_contribuinte` (SQL = setor-quadra-lote) | nenhuma |
+| [[ISP]] → **SSP-SP** | `DP` → `bairro` derivado (≈ 94 rótulos de delegacia), contagens anuais | nenhuma |
+| [[FipeZAP]] | índice da cidade, no máximo algumas macrozonas de SP | nenhuma |
 
-The unit has to satisfy four constraints at once. Only the distrito does:
+A unidade precisa cumprir quatro condições ao mesmo tempo. Só o distrito cumpre:
 
-1. **Official geometry exists.** GeoSampa publishes the 96-distrito shapefile. Subprefeitura and DP catchments either lose too much resolution or have no clean published boundary.
-2. **Native match to the revenue source.** Inside Airbnb already labels every listing with its distrito (`neighbourhood_cleansed`); no reconstruction needed, just point-in-polygon validation.
-3. **Enough sample per unit.** ~42k listings over 96 distritos. The distribution is skewed (central distritos have thousands, peripheral ones tens), but medians are still estimable everywhere. A finer unit (setor censitário, grid) would leave most cells with a handful of listings and no crime data at all.
-4. **Crime is mappable to it.** ~94 DPs vs 96 distritos — close to 1:1. A manual DP→distrito crosswalk is feasible and small (the crime notebook already contains a hand-built 94-entry dictionary for the same kind of mapping).
+1. **Tem geometria oficial.** O GeoSampa publica o shapefile dos 96 distritos. Subprefeitura e área de DP perdem
+   resolução demais ou não têm limite publicado.
+2. **Bate nativamente com a fonte de receita.** O Inside Airbnb já rotula cada anúncio com o distrito
+   (`neighbourhood_cleansed`); basta validar com ponto no polígono.
+3. **Amostra suficiente por unidade.** ≈ 42 mil anúncios em 96 distritos. A distribuição é assimétrica (milhares
+   no centro, dezenas na periferia), mas as medianas são estimáveis em todos. Uma unidade mais fina (setor
+   censitário, grade) deixaria a maioria das células com poucos anúncios e sem dado de crime.
+4. **O crime pode ser mapeado para ele.** ≈ 94 DPs para 96 distritos, quase 1:1. Uma correspondência manual
+   DP → distrito é viável e pequena.
 
-It is also **report-defensible**: "distrito" is a standard unit of São Paulo urban analysis that the course staff will recognize without explanation.
+Também é **defensável no relatório**: o distrito é uma unidade padrão de análise urbana de São Paulo.
 
-### Units considered and rejected
+### Unidades consideradas e descartadas
 
-- **Subprefeitura (32)** — too coarse; washes out the price variation the hedonic model depends on.
-- **Setor censitário / regular grid** — too fine; Airbnb sample per cell collapses, crime data does not exist at that level.
-- **DP catchment (~94)** — driven by the crime data, but SSP-SP does not publish a clean police-district shapefile, so the geometry would have to be reconstructed by hand.
-- **CEP-based** — native to IPTU, but Airbnb and crime would still need a CEP mapping, so it just moves the problem.
-
----
-
-## The granularity ceiling is set by the crime data
-
-DP boundaries do not nest inside distritos: some DPs cover more than one distrito, some distritos are served by more than one DP. This is the tightest constraint in the whole join.
-
-Two acceptable treatments, to be chosen during Phase 2 and logged in [[05 - Methodology]]:
-
-- **(A) Impute the DP rate to the distrito** — assign each distrito the crime rate of its primary DP. Simple, keeps the distrito grain, introduces ecological error at DP boundaries.
-- **(B) Aggregate up on conflict** — where a DP spans several distritos, collapse those distritos into one scoring unit. Fewer units, no ecological error, less spatial resolution.
-
-Default to (A); switch to (B) only if the Phase 2 representativeness check (below) shows the imputation distorts the score ranking.
+- **Subprefeitura (32)** — grossa demais; apaga a variação de preço da qual o modelo hedônico depende.
+- **Setor censitário / grade regular** — fina demais; a amostra do Airbnb por célula despenca e não há crime
+  nesse nível. (Mais tarde, a grade de 400 m voltou só para o centro, onde há anúncios suficientes; veja
+  [[05 - Methodology]].)
+- **Área de DP (≈ 94)** — guiada pelo dado de crime, mas a SSP-SP não publica um shapefile limpo das delegacias.
+- **CEP** — nativo do IPTU, mas Airbnb e crime ainda precisariam de um mapeamento por CEP; só muda o problema de
+  lugar.
 
 ---
 
-## Join key, source by source
+## O teto de granularidade é dado pelo crime
 
-### Inside Airbnb — revenue
-- Use `neighbourhood_cleansed` directly.
-- Validate with a point-in-polygon join of (`latitude`, `longitude`) against the GeoSampa distrito shapefile; flag and inspect mismatches.
-- Property attributes (`room_type`, `bedrooms`, `accommodates`, `bathrooms`, …) feed the property-profile dimension, not the spatial key.
+As áreas das DPs não se encaixam nos distritos: algumas DPs cobrem mais de um distrito, alguns distritos são
+atendidos por mais de uma DP. É a restrição mais apertada de toda a junção.
 
-### IPTU-SP — cost
-- **Chosen route (study-validated): `numero_contribuinte` (SQL) → `quadra_fiscal` → distrito.** The first 6 digits of the contribuinte number are the fiscal sector + block; join them to the GeoSampa `quadra_fiscal` polygons (64k of them), take each block's representative point, point-in-polygon to distrito. Maps **99.94%** of the 3.8M IPTU rows, covers all 96 distritos, needs **no geocoding**. Lookup cached as `data/external/quadra_to_distrito.csv`.
-- Rejected: the `cep` route (never needed — SQL was cleaner) and the `bairro` route (free text, ~96k dirty values, 14% match).
-- Cost signal per distrito: median value per m², filtered to residential `finalidade_imovel` (filter already in `notebooks/iptu_analysis.ipynb`). Note the study used `valor_construcao`, which is a *fiscal* value (~R$60/m² median) — not market price. The level needs FipeZAP calibration; the join itself is settled.
+Dois tratamentos aceitáveis:
 
-### SSP-SP — crime risk
-- Build a manual **DP → distrito crosswalk** (~94 rows). Start from the 94-entry dictionary already in `notebooks/crime_analysis.ipynb` and re-map it from the informal "perfil" labels to actual distrito names.
-- Convert counts to a **rate per 100k inhabitants** — requires population by distrito (see Gaps).
-- Use occurrences only (`df_ocorrencias` in the notebook already strips the "Nº DE VÍTIMAS" categories to avoid double-counting).
-- Decide the crime basket (violent vs property crime) — open question still live in [[ISP]].
+- **(A) Imputar a taxa da DP ao distrito** — cada distrito recebe a taxa da sua DP principal. Simples, mantém o
+  distrito, introduz erro ecológico nas fronteiras.
+- **(B) Agregar no conflito** — onde uma DP cobre vários distritos, juntar esses distritos numa unidade. Menos
+  unidades, sem erro ecológico, menos resolução.
 
-### FipeZAP — price validation
-- São Paulo index is city-wide (a few macro-zonas at best), so it **cannot** be a per-distrito cost input.
-- Role: a single global price-trend deflator, to bring the IPTU 2025 values and the Airbnb 2026 snapshot onto a comparable time basis, and a sanity check on the overall IPTU price level.
-- This resolves the [[FipeZAP]] open question: coarse, trend-only.
+Padrão: (A). Com a correspondência revisada, A e B correlacionam em ρ = 0,94, então a escolha pouco muda o
+ranking.
 
 ---
 
-## Study results (2026-09-07)
+## Chave de junção, fonte por fonte
 
-Feasibility study run on branch `feature/spatial-aggregation`, notebook
-`notebooks/spatial_aggregation_study.ipynb`, spec
-`docs/specs/2026-09-07-spatial-aggregation.md`.
+### Inside Airbnb — receita
+- Usar `neighbourhood_cleansed` direto.
+- Validar com ponto no polígono (`latitude`, `longitude`) contra o shapefile de distritos do GeoSampa.
+- Os atributos do imóvel (`room_type`, `bedrooms`, `accommodates`, `bathrooms`, …) alimentam o perfil, não a
+  chave espacial.
 
-> #decision (2026-09-07): the distrito unit is **confirmed workable for cost and
-> revenue**. Crime remains the weak link and needs a hand-built crosswalk.
+### IPTU-SP — custo
+- **Rota escolhida (validada no estudo): `numero_contribuinte` (SQL) → `quadra_fiscal` → distrito.** Os 6
+  primeiros dígitos são setor fiscal + quadra; juntam-se aos polígonos `quadra_fiscal` do GeoSampa (64 mil), pega-se
+  um ponto representativo de cada quadra e faz-se ponto no polígono para o distrito. Mapeia **99,94%** das 3,8
+  milhões de linhas, cobre os 96 distritos e **não precisa de geocodificação**. Tabela em cache:
+  `data/external/quadra_to_distrito.csv`.
+- Descartadas: a rota por `cep` (não foi necessária) e por `bairro` (texto livre, ≈ 96 mil valores sujos, 14% de
+  acerto).
+- Sinal de custo por distrito: venal/m² filtrado para finalidade residencial, como mediana e, nos distritos
+  bimodais, pelos dois picos. O valor é **fiscal**, não de mercado; as modelagens o usam só em escala relativa.
 
-| Join | Winning route | Coverage | Confidence |
+### SSP-SP — risco
+- Correspondência **DP → distrito** revisada (94 linhas), `data/reference/dp_distrito_crosswalk.csv`.
+- Contagens convertidas em **taxa por 100 mil moradores** (IBGE 2022).
+- Só ocorrências (as categorias "Nº DE VÍTIMAS" são retiradas para não contar duas vezes).
+- Cesta de crimes ainda em aberto em [[ISP]].
+
+### FipeZAP — nível de preço
+- O índice de SP é da cidade, então **não pode** ser custo por distrito.
+- Um fator único só mudaria o nível em reais, não os rankings. Não é usado em nenhuma das modelagens (o simulador
+  usou um fator até 2026-12-09; veja [[FipeZAP]]).
+
+### POIs — turismo
+- OSM (Overpass) por distrito, no lugar do Google Places, que não foi integrado. Veja
+  [[Google Places - TripAdvisor]].
+
+---
+
+## Resultados do estudo (2026-09-07)
+
+> #decision (2026-09-07): o distrito está **confirmado para custo e receita**. O crime é o elo fraco e precisa de
+> uma correspondência feita à mão.
+
+| Junção | Rota vencedora | Cobertura | Confiança |
 |---|---|---|---|
-| Airbnb → distrito | `neighbourhood_cleansed` as-is | 100% (0 disagreements with point-in-polygon, 0 points outside) | high — Inside Airbnb already did the PIP against these exact boundaries |
-| IPTU → distrito | `numero_contribuinte`[:6] (fiscal sector+block) → GeoSampa `quadra_fiscal` polygon → point-in-polygon | 99.94% of 3.8M rows, 96/96 distritos, **no geocoding** | high |
-| Crime → distrito | hand-built + reviewed `dp,distrito` lookup | only ~71/96 distritos get a DP; ~25 need imputation | **low** |
-| POI → distrito | OSM Overpass (placeholder) | 69/96 non-zero, central-biased | low — Google Places still required |
+| Airbnb → distrito | `neighbourhood_cleansed` como está | 100% (0 divergências com ponto no polígono, 0 pontos fora) | alta |
+| IPTU → distrito | `numero_contribuinte`[:6] → polígono `quadra_fiscal` → ponto no polígono | 99,94% de 3,8 milhões de linhas, 96/96 distritos, **sem geocodificação** | alta |
+| Crime → distrito | tabela `dp,distrito` feita à mão e revisada | no estudo, ≈ 71/96 distritos com DP (76 depois da revisão) | **baixa** no estudo |
+| POI → distrito | OSM Overpass (provisório) | 69/96 não nulos no estudo (90/96 na base final), viés central | baixa |
 
-## Aggregation output (2026-09-08, branch `feature/final-aggregation`)
+## Saída da agregação (2026-09-08, branch `feature/final-aggregation`)
 
-> #decision (2026-09-08, with Yusuke): the **modeling table is at listing grain** —
-> one row per Airbnb listing, with crime / IPTU / POI attached as columns of the
-> listing's distrito. The per-distrito table is a secondary EDA / maps view. Both are
-> the same join; the study aggregated to distrito only to validate the join and draw
-> the maps.
+> #decision (2026-09-08, com o Yusuke): a **tabela de modelagem fica no nível do anúncio** — uma linha por anúncio,
+> com crime, IPTU e POI do distrito como colunas. A tabela por distrito é a visão para EDA e mapas. As duas saem da
+> mesma junção.
 
-Notebook `notebooks/aggregation.ipynb` produces two git-ignored files:
+`notebooks/aggregation.ipynb` gera dois arquivos (fora do git):
 
-| File | Grain | Rows × cols |
+| Arquivo | Grão | Linhas × colunas |
 |---|---|---|
-| `data/processed/listings_aggregated.csv` | 1 listing | 42,354 × ~188 |
-| `data/processed/distrito_features.csv` | 1 distrito | 96 × ~109 |
+| `data/processed/listings_aggregated.csv` | 1 anúncio | 42.354 × 192 |
+| `data/processed/distrito_features.csv` | 1 distrito | 96 × 113 |
 
-Built **deliberately wide** (every derivable column kept — pruning is the next step).
-Distrito columns: meta (`regiao5/8`, `subprefeitura_cd`, `area_km2`), IPTU (`iptu_*`, 13),
-crime per category + totals + trend (`crime_*`, ~22), POI per category + densities
-(`poi_*` / `poidens_*`, ~71). Column dictionary: `docs/data-dictionary-aggregation.md`.
+Construídos **largos de propósito** (toda coluna derivável é mantida; a poda fica para a modelagem). Colunas por
+distrito: meta (`regiao5/8`, `subprefeitura_cd`, `area_km2`), IPTU (`iptu_*`), crime por categoria + totais +
+tendência + taxas por 100 mil (`crime_*`), POI por categoria + densidades (`poi_*` / `poidens_*`). Dicionário:
+`docs/data-dictionary-aggregation.md`.
 
-Crime handling in this build: `dp_distrito_crosswalk.csv` (geocoded + 9 hand-mapped);
-the 25 distritos with no DP take their **nearest** distrito's value, flagged in
-`crime_source`. This is a placeholder — the crosswalk still needs the team's manual
-review and a real imputation rule.
+Notas das rotas:
+- **A rota do `bairro` no IPTU está morta** — texto livre, ≈ 96 mil valores distintos sujos, 14% de acerto.
+  #decision (2026-10-28): só para **EDA** (rankings por bairro em `iptu_analysis.ipynb`), o `bairro` é
+  padronizado em `bairro_limpo` por `src/bairros.py`: acentos, pontuação e abreviações (JD/VL/STA/CJ HAB...)
+  normalizados, sinônimos de grafia curados à mão (`data/reference/bairros_sinonimos.csv`) e não-bairros
+  removidos (TORRE/BLOCO/ED/COND..., endereços, complementos, vazio; `data/reference/bairros_blocklist.csv`).
+  ≈ 35% das linhas residenciais têm `bairro` vazio e ≈ 15% são complementos, então só ≈ 48% ficam com bairro.
+  Candidatos a fusão vêm de `propor_sinonimos()` (regra de uma letra) e são revisados à mão — pares do tipo VILA
+  MARIA/MARIANA nunca são fundidos automaticamente. A modelagem fica no `distrito`.
+- **Crime:** os rótulos de DP *não* particionam os distritos. Casamento por nome cobre 48/94; geocodificação
+  limitada pelo Nominatim chega a 85/94; 9 nomes informais foram mapeados à mão. No rascunho, A × B
+  correlacionavam só em ρ ≈ 0,79; com a correspondência revisada, ρ = 0,94.
+- **O nível do custo do IPTU não tem sentido sozinho** — valor fiscal (mediana ≈ R$ 60/m² de construção). A
+  junção está validada; as modelagens usam o venal/m² em escala relativa.
 
-Route notes:
-- **IPTU `bairro` route is dead** — free text, ~96k dirty distinct values, 14% match.
-  The CEP route was not needed; the SQL route won outright.
-  #decision (2026-10-28): for **EDA only** (`notebooks/iptu_analysis.ipynb`, rankings by
-  bairro), `bairro` is standardized into `bairro_limpo` by `src/bairros.py`: accents,
-  punctuation and abbreviations (JD/VL/STA/CJ HAB...) normalized, hand-curated spelling
-  synonyms (`data/reference/bairros_sinonimos.csv`), and non-bairros dropped (TORRE/BLOCO/ED/
-  COND..., addresses, unit complements, blank, `data/reference/bairros_blocklist.csv`).
-  ~35% of residential rows have a blank `bairro` and ~15% are complements, so only ~48%
-  keep a bairro. Merge candidates come from `propor_sinonimos()` (one-letter
-  rule) and are reviewed by hand — VILA MARIA/MARIANA-style pairs are never auto-merged.
-  Modeling stays on `distrito`.
-- **Crime**: DP labels are *not* a partition of the distritos. Name-matching covers
-  48/94; bounded Nominatim geocoding gets 85/94; 9 informal names hand-mapped (flagged
-  `manual-review` in the crosswalk). Treatment A (impute DP rate) vs B (sum DPs per
-  distrito) correlate only at **Spearman ρ ≈ 0.79** — the choice changes the ranking, so
-  it must be made deliberately in Phase 2.
-- **IPTU cost level is meaningless as-is** — `valor_construcao` is a fiscal value
-  (median ≈ R$60/m²), not market price. The join is validated; calibration is a later
-  FipeZAP concern.
-
-Artifacts (all git-ignored under `data/`): `data/external/{distrito_municipal.geojson,
-quadra_fiscal.gpkg, quadra_to_distrito.csv, dp_to_distrito.csv, poi_by_distrito.csv}`,
-`data/interim/distrito_features_study.csv`.
+Artefatos (fora do git, em `data/`): `data/external/{distrito_municipal.geojson, quadra_fiscal.gpkg,
+quadra_to_distrito.csv, dp_to_distrito.csv, poi_by_distrito.csv, populacao_distrito_2022.csv}`.
 
 ---
 
-## Step-by-step execution
+## Passo a passo da execução
 
-1. **Acquire boundaries and lookups** (`data/external/`) — study already cached these
-   - GeoSampa WFS `geoportal:distrito_municipal` (96 polygons).
-   - GeoSampa WFS `geoportal:quadra_fiscal` (64k polygons) → `quadra_to_distrito.csv`.
-   - Population by distrito (SEADE or IBGE Censo 2022) — **still missing**.
-2. **Normalize each source to a `distrito` key** (`src/cleaning/`)
-   - `airbnb`: use `neighbourhood_cleansed` directly (study: 100% = point-in-polygon).
-   - `iptu`: `numero_contribuinte`[:6] → `quadra_fiscal` → distrito (study: 99.94%); residential filter; per-distrito median value/m².
-   - `crime`: hand-built reviewed `dp,distrito` lookup (geocoding is only a first draft); occurrences only; impute the ~25 DP-less distritos; per-distrito annual count.
-   - Output: one tidy table per source, keyed by `distrito`.
-3. **Build the feature table** (`src/features/`)
-   - Grain: `distrito × property_profile`.
-   - Columns: cost per m² (IPTU), estimated revenue and occupancy (Airbnb `estimated_revenue_l365d`, `estimated_occupancy_l365d`), crime rate per 100k, POI / tourist-appeal density (Google Places — not yet collected, see Gaps).
-   - Derive property profiles by clustering Airbnb attributes into ~4–6 groups.
-4. **Phase 2 representativeness check** (`notebooks/`, `src/visualization/`)
-   - Moran's I / LISA on cost, revenue, and crime at distrito level (PySal).
-   - Compare within-distrito vs between-distrito variance for the key signals — confirm the join did not wash out meaningful spatial variation (the Phase 2 milestone in [[04 - Timeline & Milestones]]).
-   - Re-evaluate the crime treatment (A vs B above) and the IPTU route (CEP vs SQL) here.
-5. **Composite investment score** (`src/modeling/`)
-   - Hedonic revenue model on `distrito × profile`.
-   - Combine cost, revenue, crime, and tourist appeal into one rankable score per `distrito × profile` (z-score normalize components first — units differ by orders of magnitude).
+1. **Obter limites e tabelas de consulta** (`data/external/`)
+   - GeoSampa WFS `geoportal:distrito_municipal` (96 polígonos).
+   - GeoSampa WFS `geoportal:quadra_fiscal` (64 mil polígonos) → `quadra_to_distrito.csv`.
+   - População por distrito (IBGE Censo 2022) — feito em 2026-11-03.
+2. **Normalizar cada fonte para a chave `distrito`**
+   - `airbnb`: `neighbourhood_cleansed` direto (100% = ponto no polígono).
+   - `iptu`: `numero_contribuinte`[:6] → `quadra_fiscal` → distrito (99,94%); filtro residencial; venal/m² por
+     distrito.
+   - `crime`: correspondência `dp,distrito` revisada; só ocorrências; imputação dos 20 distritos sem DP; taxa por
+     100 mil.
+3. **Montar as tabelas** (`notebooks/aggregation.ipynb`)
+   - Tabela de modelagem por anúncio e tabela por distrito.
+   - Os perfis de imóvel e o grão final de cada modelagem ficam em `modelagem/` (o simulador trabalha por casa; o
+     score, por distrito × perfil).
+4. **Checagem de representatividade da Fase 2** (`notebooks/eda_espacial.ipynb`)
+   - Moran / LISA em custo, receita e crime no distrito (PySAL). Feito em 2026-11-03.
+   - Variância dentro × entre distritos: o distrito explica só ≈ 4% da receita dos anúncios. A modelagem desceu
+     para o anúncio e a vizinhança.
+5. **Modelagem** (`modelagem/`) — veja [[05 - Methodology]].
 
 ---
 
-## Next steps — from here
+## O que ainda falta — checklist
 
-The study answered "does the join work". It did, for cost and revenue. From here:
+- [ ] Decisão ratificada pelo grupo
+- [x] Correspondência `dp,distrito` revisada (94 linhas) — 2026-11-03, veja `docs/crime-crosswalk-review.md`
+- [ ] Regra de imputação para os distritos sem DP (20; hoje, o distrito mais próximo)
+- [ ] Google Places (sem chave; o OSM fica e a ausência vira limitação declarada)
+- [x] População por distrito (IBGE Censo 2022) e crime por 100 mil (`crime_*_100k`) — 2026-11-03
+- [ ] Cesta de crimes decidida ([[ISP]]; provisório: total no score, violento no Pareto)
+- [x] Janela de tempo do crime — irrelevante (ρ ≥ 0,99); proposta: 2025
+- [x] FipeZAP — não usado (fora do score em 2026-11-30; fora do simulador em 2026-12-09)
+- [x] Tabelas regeneradas com a correspondência revisada e a população — 2026-12-08
+- [x] Notas [[ITBI]] e [[ISP]] sem o enquadramento do Rio (2026-11-03)
+- [x] Código: a agregação ficou em `notebooks/aggregation.ipynb` com auxiliares em `src/`; a modelagem, em
+  `modelagem/` (2026-12-08). Não foi construído um pacote `src/cleaning/`.
 
-1. **Ratify the decision** at the next weekly sync (distrito + crime treatment A default).
-2. **Fix the crime crosswalk** — the one real weakness. Build an explicit, reviewed
-   94-row `dp,distrito` table (start from `data/external/dp_to_distrito.csv`, review
-   every row, replace the 9 `manual-review` guesses, decide how to fill the ~25
-   distritos with no DP: nearest neighbour, or subprefectura average).
-3. **Get Google Places** — obtain `GOOGLE_PLACES_API_KEY`, decide POI categories that
-   count as tourist appeal (open in [[Google Places - TripAdvisor]]), collect for SP,
-   replace the OSM placeholder.
-4. **Get population by distrito** (SEADE or IBGE Censo 2022) so crime counts become
-   rates per 100k.
-5. **Close the crime open questions in [[ISP]]** — crime basket (violent vs property),
-   time window (full-year 2025 vs trailing 12 months).
-6. **Decide whether to build the real `src/` pipeline** — promote the exploratory study
-   code into tested `src/cleaning/`, `src/features/`, `src/modeling/` packages. This is
-   a bigger decision and needs its own design discussion before any coding. Could be
-   sliced: `src/cleaning/` alone delivers the Phase 1 milestone (one clean
-   `distrito`-keyed table per source).
-7. **Phase 2 representativeness check** (Moran/LISA, within- vs between-distrito
-   variance) — this is where the crime treatment A-vs-B and the score design get
-   validated.
+### Histórico
 
-## What's still missing — checklist
-
-- [ ] Decision ratified by the team
-- [x] Reviewed `dp,distrito` crosswalk (94 rows) — 2026-11-03, see `docs/crime-crosswalk-review.md`
-- [ ] Imputation rule for DP-less distritos (20 left)
-- [ ] `GOOGLE_PLACES_API_KEY` + POI category list + collected Places data for SP
-- [x] Population by distrito (IBGE Censo 2022) and crime per 100k (`crime_*_100k`) — 2026-11-03
-- [ ] Crime basket decided ([[ISP]])
-- [ ] Crime time window decided ([[ISP]])
-- [ ] FipeZAP deflation base chosen (IPTU 2025 ↔ Airbnb 2026-06)
-- [ ] Go / no-go on building `src/` (needs a design discussion)
-- [x] [[ITBI]] and [[ISP]] source notes updated to drop the Rio framing (2026-11-03)
-
-### Status (2026-10-28)
-
-- Wide aggregation build merged to `main` (PR #3, plus PR #4 with bairro standardization and docs fixes): `notebooks/aggregation.ipynb` → `listings_aggregated.csv` (42,354 × 188) and `distrito_features.csv` (96 × 109). Dictionary: `docs/data-dictionary-aggregation.md`.
-- The checklist above is the **next step**. It is tracked on branch `feature/aggregation-open-items` (focus note: `docs/notes/aggregation-open-items.md`).
-- Known caveats: `aggregation.ipynb` does not use `src/bairros.py` yet; processed CSVs not regenerated since 2026-09-08; 6 distritos have no OSM POIs (filled with 0).
-
-### Update (2026-11-03) — crosswalk reviewed, population added
-
-- The DP → distrito crosswalk was verified row by row (DP street address and OSM node → point-in-polygon). **22 of 94 rows (23%) of the draft were wrong**; direct DP coverage went from 71 to 76 distritos (20 still imputed). The correction reshuffles the crime ranking (Spearman 0.86 vs the draft; 22 distritos move ≥10 places). Reviewed file: `data/reference/dp_distrito_crosswalk.csv`; full write-up and slide outline: `docs/crime-crosswalk-review.md`.
-- Population by distrito (IBGE Censo 2022): `data/external/populacao_distrito_2022.csv`, 96/96, 11,451,999 inhabitants. Crime per 100k is now in the processed tables (`crime_*_100k`, 96 × 113 / 42,354 × 192); imputed distritos inherit the neighbour's *rate*.
-- Sensitivity of the crime ranking to the open choices (basket, window, denominator, A/B, imputation): `docs/crime-sensitivity.md`. Window is irrelevant (ρ ≥ 0.99); basket matters only property vs person (ρ = 0.69); the denominator is the other big lever. With the reviewed crosswalk, treatment A vs B correlate at ρ = 0.94 (draft: 0.88), so the "ρ ≈ 0.79" quoted above is outdated.
-- Still open: imputation rule for DP-less distritos, map check of 13 weaker rows, processed CSVs were regenerated with the new crosswalk (git-ignored, rerun `aggregation.ipynb` locally).
-
-### Update (2026-11-03) — spatial EDA
-
-- Phase 2 exploratory spatial analysis on the distrito polygons with PySAL: `notebooks/eda_espacial.ipynb`, findings in `docs/eda-espacial.md`. Highlights: every variable is positively autocorrelated (Moran I from 0.30 for revenue to 0.77 for listing density) regardless of the weights; crime is not associated with the price premium (bivariate I = 0.00) nor with revenue once POI is in the model; the distrito explains only 4% of the variance of listing revenue (η²), so most variation is within distritos. Caveat: 20 distritos have imputed crime.
-
-### Already done (2026-09-07)
-
-- [x] Spatial unit chosen and justified (this note)
-- [x] Join routes validated for Airbnb, IPTU, POI; crime route scoped
-- [x] GeoSampa layers downloaded and cached (`data/external/`)
-- [x] `quadra_to_distrito.csv` lookup built (IPTU → distrito)
-- [x] First-draft `dp_to_distrito.csv` crosswalk (geocoded, needs review)
-- [x] Study notebook + spec committed to `feature/spatial-aggregation` (PR #2)
-- [x] Grain decided with the team: listing-level modeling table (2026-09-08)
-- [x] `notebooks/aggregation.ipynb` + `data/processed/{listings_aggregated,distrito_features}.csv` (branch `feature/final-aggregation`)
-- [x] Data dictionary: `docs/data-dictionary-aggregation.md`
+- **2026-09-07** — unidade escolhida e justificada; rotas validadas para Airbnb, IPTU e POI; camadas do GeoSampa
+  em cache; `quadra_to_distrito.csv` e o rascunho `dp_to_distrito.csv`; estudo na `feature/spatial-aggregation`
+  (PR #2).
+- **2026-09-08** — grão decidido com o grupo (tabela por anúncio); `aggregation.ipynb` e as duas tabelas; dicionário
+  `docs/data-dictionary-aggregation.md`.
+- **2026-10-28** — agregação larga integrada à `main` (PR #3, e PR #4 com a padronização de bairros e correções na
+  documentação). Pendências na branch `feature/aggregation-open-items` (`docs/notes/aggregation-open-items.md`).
+- **2026-11-03** — correspondência revisada linha a linha (endereço da DP e nó no OSM → ponto no polígono): **22
+  das 94 linhas (23%) do rascunho estavam erradas**; a cobertura direta passou de 71 para 76 distritos. A correção
+  reorganiza o ranking de crime (Spearman 0,86 contra o rascunho; 22 distritos mudam ≥ 10 posições). População
+  IBGE 2022 (96/96, 11.451.999 habitantes) e crime por 100 mil; distritos imputados herdam a *taxa* do vizinho.
+  Sensibilidade do crime em `docs/crime-sensitivity.md`.
+- **2026-11-03** — EDA espacial com PySAL (`notebooks/eda_espacial.ipynb`, `docs/eda-espacial.md`): todas as
+  variáveis têm autocorrelação positiva (Moran de 0,30 para a receita a 0,77 para a densidade de anúncios),
+  qualquer que seja a matriz de pesos; o crime não se associa ao prêmio de preço (Moran bivariado = 0,00) nem à
+  receita depois de controlar pelos POIs; o distrito explica só 4% da variância da receita dos anúncios (η²).
+  Ressalva: 20 distritos têm crime imputado.
+- **2026-12-08** — tabelas regeneradas (42.354 × 192 e 96 × 113) e usadas pelas duas modelagens nos dados reais.
 
 ---
 
 ## Links
 
-- [[05 - Methodology]] — decision log
-- [[01 - Project Overview]] — region + property-profile framing
-- [[04 - Timeline & Milestones]] — Phase 1 (aggregation) and Phase 2 (representativeness) milestones
-- Data source notes: [[Inside Airbnb]], [[ITBI]], [[ISP]], [[FipeZAP]], [[Google Places - TripAdvisor]]
-- EDA notebooks: `notebooks/airbnb_analysis.ipynb`, `notebooks/iptu_analysis.ipynb`, `notebooks/crime_analysis.ipynb`
-- Study (branch `feature/spatial-aggregation`): `notebooks/spatial_aggregation_study.ipynb`, spec `docs/specs/2026-09-07-spatial-aggregation.md`
+- [[05 - Methodology]] — registro de decisões
+- [[01 - Project Overview]] — pergunta e produto
+- [[04 - Timeline & Milestones]] — Fases 1 e 2
+- Notas das fontes: [[Inside Airbnb]], [[ITBI]], [[ISP]], [[FipeZAP]], [[Google Places - TripAdvisor]]
+- Notebooks de EDA: `notebooks/initialAnalysis/airbnb_analysis.ipynb`, `notebooks/initialAnalysis/iptu_analysis.ipynb`,
+  `notebooks/initialAnalysis/crime_analysis.ipynb`
+- Estudo: `notebooks/initialAnalysis/spatial_aggregation_study.ipynb`, especificação
+  `docs/specs/2026-09-07-spatial-aggregation.md`
