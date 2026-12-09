@@ -3,9 +3,9 @@ import pandas as pd
 import pytest
 from scipy.stats import rankdata
 
-from src import hedonic as h
-from src import score as sc
-from tests.synthetic import make_listings
+from modelagem.leonardo import hedonic as h
+from modelagem.leonardo import score as sc
+from modelagem.leonardo.tests.synthetic import make_listings
 
 PERFIL = "Entire home/apt | 3-4"
 

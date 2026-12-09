@@ -33,13 +33,13 @@ cost → Airbnb revenue → tourist appeal → crime risk → investment score
 
 1. **Aggregation** — collect, geocode, and integrate the sources; clean and diagnose data quality.
 2. **Visual interpretation** — maps and charts (PySal, seaborn) to argue representativeness for the purpose.
-3. **Modeling** — hedonic revenue model (scikit-learn; `docs/modelagem-hedonica.md`), spatial analysis (PySal: Moran/LISA) and a composite investment score with uncertainty and sensitivity analysis (`docs/score-investimento.md`).
+3. **Modeling** — hedonic revenue model (scikit-learn; `modelagem/leonardo/docs/modelagem-hedonica.md`), spatial analysis (PySal: Moran/LISA) and a composite investment score with uncertainty and sensitivity analysis (`modelagem/leonardo/docs/score-investimento.md`).
 
 Run order for Phase 3 (from the repository root, after the aggregation notebook):
 
 ```bash
-python scripts/run_hedonic_model.py      # or notebooks/modelagem_hedonica.ipynb
-python scripts/run_investment_score.py   # or notebooks/score_investimento.ipynb
+python modelagem/leonardo/scripts/run_hedonic_model.py      # or modelagem/leonardo/notebooks/modelagem_hedonica.ipynb
+python modelagem/leonardo/scripts/run_investment_score.py   # or modelagem/leonardo/notebooks/score_investimento.ipynb
 ```
 
 ## Tools

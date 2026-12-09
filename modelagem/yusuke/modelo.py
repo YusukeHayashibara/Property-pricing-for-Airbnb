@@ -6,7 +6,7 @@
     [D] receita       diária × ocupação por Monte Carlo
     [E] investimento  custo pelo IPTU (venal/m² do distrito e do tipo) → yield e score por distrito
 
-O treino e a avaliação estão em notebooks/modelagem.ipynb; aqui ficam as funções reutilizáveis
+O treino e a avaliação estão em modelagem/yusuke/notebooks/modelagem.ipynb; aqui ficam as funções reutilizáveis
 e o simulador (`avaliar_casa`). Só entram como features coisas que o dono da casa sabe informar:
 nada de reviews, notas, histórico do anfitrião ou mínimo de noites.
 """
@@ -19,7 +19,7 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.neighbors import BallTree
 
-RAIZ = Path(__file__).resolve().parents[1]
+RAIZ = Path(__file__).resolve().parents[2]
 PROC, EXT, RAW = RAIZ / "data" / "processed", RAIZ / "data" / "external", RAIZ / "data" / "raw"
 DIR_MODELO = PROC / "modelo"
 
@@ -362,7 +362,8 @@ def carregar_iptu():
             "area_terreno", "area_construida", "fracao_ideal", "fator_obsolescencia"]
     it = pd.read_csv(PROC / "IPTU" / "iptu_2025_clean.csv", usecols=cols, dtype={"numero_contribuinte": str})
     q2d = pd.read_csv(EXT / "quadra_to_distrito.csv", dtype={"sq": str}).set_index("sq")["distrito"]
-    it["distrito"] = it["numero_contribuinte"].str.zfill(11).str[:6].map(q2d)
+    it["sq"] = it["numero_contribuinte"].str.zfill(11).str[:6]   # setor + quadra fiscal
+    it["distrito"] = it["sq"].map(q2d)
     r = it[it["finalidade_imovel"].isin(RES) & it["distrito"].notna() & (it["area_construida"] > 0)].copy()
     del it
     r["venal_m2"] = (r["area_terreno"] * r["fracao_ideal"] * r["valor_terreno"]
@@ -370,7 +371,7 @@ def carregar_iptu():
     lo, hi = r["venal_m2"].quantile([0.001, 0.999])
     r = r[r["venal_m2"].between(lo, hi)]
     r["tipo"] = np.where(r["finalidade_imovel"].str.contains("Apartamento|Flat"), "apartamento", "casa")
-    return r[["distrito", "tipo", "venal_m2", "area_construida"]]
+    return r[["distrito", "sq", "tipo", "venal_m2", "area_construida"]]
 
 
 def tipo_imovel(property_type):

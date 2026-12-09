@@ -28,7 +28,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import rankdata, spearmanr
 
-from src.hedonic import active_flag, observed_revenue
+from modelagem.leonardo.hedonic import active_flag, observed_revenue
 
 COMPONENTS = ("retorno", "turismo", "risco")
 DEFAULT_WEIGHTS = {"retorno": 0.50, "turismo": 0.25, "risco": 0.25}

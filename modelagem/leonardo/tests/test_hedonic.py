@@ -4,8 +4,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src import hedonic as h
-from tests.synthetic import make_listings
+from modelagem.leonardo import hedonic as h
+from modelagem.leonardo.tests.synthetic import make_listings
 
 
 @pytest.fixture(scope="module")

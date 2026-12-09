@@ -1,8 +1,8 @@
 # Data dictionary — modeling outputs (Phase 3)
 
-Produced by `scripts/run_hedonic_model.py` / `notebooks/modelagem_hedonica.ipynb` and
-`scripts/run_investment_score.py` / `notebooks/score_investimento.ipynb`. Design: `docs/modelagem-hedonica.md`
-and `docs/score-investimento.md`. `data/processed/` is git-ignored; `outputs/` tables are versioned.
+Produced by `modelagem/leonardo/scripts/run_hedonic_model.py` / `modelagem/leonardo/notebooks/modelagem_hedonica.ipynb` and
+`modelagem/leonardo/scripts/run_investment_score.py` / `modelagem/leonardo/notebooks/score_investimento.ipynb`. Design: `modelagem/leonardo/docs/modelagem-hedonica.md`
+and `modelagem/leonardo/docs/score-investimento.md`. `data/processed/` is git-ignored; `outputs/` tables are versioned.
 
 ## `data/processed/listings_oof_predictions.csv`
 

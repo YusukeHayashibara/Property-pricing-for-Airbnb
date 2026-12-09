@@ -1,7 +1,7 @@
 # Modelo hedônico de receita esperada (Fase 3)
 
-Código: `src/hedonic.py` (testes em `tests/test_hedonic.py`). Execução: `notebooks/modelagem_hedonica.ipynb`
-(análise e figuras) ou `python scripts/run_hedonic_model.py` (só tabelas e predições).
+Código: `modelagem/leonardo/hedonic.py` (testes em `modelagem/leonardo/tests/test_hedonic.py`). Execução: `modelagem/leonardo/notebooks/modelagem_hedonica.ipynb`
+(análise e figuras) ou `python modelagem/leonardo/scripts/run_hedonic_model.py` (só tabelas e predições).
 Este documento descreve o **desenho** e como **ler** as saídas. Os resultados (R², calibração etc.) saem
 das tabelas em `outputs/modelagem/` e não são repetidos aqui, para não ficarem desatualizados.
 
@@ -63,15 +63,15 @@ Um teste (`test_build_design_sem_colunas_de_resultado`) falha se alguma dessas c
 | `metricas_modelo_final.csv` | R², MAE (log) e Spearman do estágio 2; AUC e Brier do estágio 1; fator de Duan. |
 | `calibracao_decis.csv` | Receita esperada vs observada por decil (inativos contam 0). `razao` perto de 1 = calibrado. |
 | `04_moran_residuos.png` (notebook) | Moran I do log receita bruto e dos resíduos (baseline, modelo sem vizinhança, modelo completo). Um I ainda alto no modelo completo é estrutura espacial não capturada: declarar como limitação. |
-| `data/processed/listings_oof_predictions.csv` | Predições fora da dobra por anúncio (ver `docs/data-dictionary-modelagem.md`). |
+| `data/processed/listings_oof_predictions.csv` | Predições fora da dobra por anúncio (ver `modelagem/leonardo/docs/data-dictionary-modelagem.md`). |
 
 ## Como rodar
 
 ```bash
-python scripts/run_hedonic_model.py                 # completo (ablação + baselines + predições)
-python scripts/run_hedonic_model.py --skip-ablation # só predições e métricas finais
-python scripts/run_hedonic_model.py --max-iter 60   # rápido, para conferir o pipeline
-pytest tests/test_hedonic.py
+python modelagem/leonardo/scripts/run_hedonic_model.py                 # completo (ablação + baselines + predições)
+python modelagem/leonardo/scripts/run_hedonic_model.py --skip-ablation # só predições e métricas finais
+python modelagem/leonardo/scripts/run_hedonic_model.py --max-iter 60   # rápido, para conferir o pipeline
+pytest modelagem/leonardo/tests/test_hedonic.py
 ```
 
 A ablação ajusta ~50 regressores; reduza `--max-iter` ou use `--skip-ablation` para iterar.

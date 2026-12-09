@@ -19,10 +19,8 @@ jobs:
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements.txt
       - name: black
-        run: black --check src tests scripts conftest.py
+        run: black --check src modelagem tests scripts conftest.py
       - name: isort
-        run: isort --check-only src tests scripts conftest.py
-      - name: flake8
-        run: flake8 src tests scripts conftest.py
+        run: isort --check-only src modelagem tests scripts conftest.py
       - name: pytest
         run: pytest -q

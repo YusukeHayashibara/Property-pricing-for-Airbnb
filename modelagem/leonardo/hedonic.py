@@ -9,7 +9,7 @@ A receita estimada do Inside Airbnb e 0 para quem nao teve avaliacao nos ultimos
 - estagio 2: regressor de ``log(receita)`` nos anuncios ativos e com preco;
 - ``E[receita | ativo]`` volta da escala log com o fator de Duan (``smearing_factor``).
 
-Decisoes de desenho (documentadas em docs/modelagem-hedonica.md):
+Decisoes de desenho (documentadas em modelagem/leonardo/docs/modelagem-hedonica.md):
 
 1. Features ex-ante. So entram atributos do imovel, localizacao, contexto do distrito e
    vizinhanca. Ficam FORA: preco, avaliacoes, notas, disponibilidade e atributos do host

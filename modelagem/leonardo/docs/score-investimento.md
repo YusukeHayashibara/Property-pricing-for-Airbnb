@@ -1,8 +1,8 @@
 # Score composto de investimento (Fase 3)
 
-Código: `src/score.py` (testes em `tests/test_score.py`). Execução: `notebooks/score_investimento.ipynb`
-(análise, mapas e figuras) ou `python scripts/run_investment_score.py` (só tabelas). Pré-requisito:
-as predições de `docs/modelagem-hedonica.md`. Este documento descreve o desenho; os números saem de
+Código: `modelagem/leonardo/score.py` (testes em `modelagem/leonardo/tests/test_score.py`). Execução: `modelagem/leonardo/notebooks/score_investimento.ipynb`
+(análise, mapas e figuras) ou `python modelagem/leonardo/scripts/run_investment_score.py` (só tabelas). Pré-requisito:
+as predições de `modelagem/leonardo/docs/modelagem-hedonica.md`. Este documento descreve o desenho; os números saem de
 `outputs/score/`.
 
 ## O que o score é (e o que não é)
@@ -83,17 +83,17 @@ O código foi feito para rodar com estes padrões e medir o quanto cada um impor
 ## Como rodar
 
 ```bash
-python scripts/run_investment_score.py
-python scripts/run_investment_score.py --weights 0.4 0.3 0.3 --risk-col crime_patrimonial_100k
-python scripts/run_investment_score.py --room-types "Entire home/apt" "Private room" --min-cell-n 30
-pytest tests/test_score.py
+python modelagem/leonardo/scripts/run_investment_score.py
+python modelagem/leonardo/scripts/run_investment_score.py --weights 0.4 0.3 0.3 --risk-col crime_patrimonial_100k
+python modelagem/leonardo/scripts/run_investment_score.py --room-types "Entire home/apt" "Private room" --min-cell-n 30
+pytest modelagem/leonardo/tests/test_score.py
 ```
 
 Pesos na ordem `retorno turismo risco` (normalizados para somar 1).
 
 ## Limitações
 
-1. Receita estimada, não observada (ver `docs/modelagem-hedonica.md`).
+1. Receita estimada, não observada (ver `modelagem/leonardo/docs/modelagem-hedonica.md`).
 2. Retorno relativo, sem comparação entre perfis e sem ROI em reais.
 3. POI do OSM (viés central, 6 distritos com 0).
 4. Crime imputado em 20 distritos; entra como penalidade por decisão de negócio.

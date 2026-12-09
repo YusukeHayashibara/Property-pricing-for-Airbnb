@@ -1,13 +1,13 @@
 """Modelo hedônico de receita esperada (Fase 3): validação, ablação e predições fora da dobra.
 
 Uso (na raiz do repositório):
-  python scripts/run_hedonic_model.py                  # tudo, ~10-20 min
-  python scripts/run_hedonic_model.py --skip-ablation  # só predições + métricas finais
-  python scripts/run_hedonic_model.py --max-iter 60    # rápido, para conferir o pipeline
+  python modelagem/leonardo/scripts/run_hedonic_model.py                  # tudo, ~10-20 min
+  python modelagem/leonardo/scripts/run_hedonic_model.py --skip-ablation  # só predições + métricas finais
+  python modelagem/leonardo/scripts/run_hedonic_model.py --max-iter 60    # rápido, para conferir o pipeline
 
-O modelo tem dois estágios (P(ativo) e E[log receita | ativo]); a lógica está em src/hedonic.py
+O modelo tem dois estágios (P(ativo) e E[log receita | ativo]); a lógica está em modelagem/leonardo/hedonic.py
 e o desenho (features ex-ante, defasagem espacial sem vazamento, validação por host) em
-docs/modelagem-hedonica.md.
+modelagem/leonardo/docs/modelagem-hedonica.md.
 
 Entrada:
   data/processed/listings_aggregated.csv
@@ -27,9 +27,9 @@ from pathlib import Path
 
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # raiz, para importar `src`
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # raiz do repositório
 
-from src import hedonic as h  # noqa: E402
+from modelagem.leonardo import hedonic as h  # noqa: E402
 
 DATA = Path("data/processed/listings_aggregated.csv")
 OOF = Path("data/processed/listings_oof_predictions.csv")

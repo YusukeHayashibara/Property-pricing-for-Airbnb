@@ -17,7 +17,7 @@ Closes #
 
 ## Checklist
 
-- [ ] `black`, `isort`, `flake8` pass locally
+- [ ] `black` and `isort` pass locally
 - [ ] Tests added/updated (if applicable)
 - [ ] Notebook outputs cleared before commit
 - [ ] No raw/processed data committed

@@ -1,16 +1,16 @@
 """Score composto de investimento por distrito x perfil (Fase 3) com incerteza e sensibilidade.
 
-Uso (na raiz do repositório, depois de scripts/run_hedonic_model.py):
-  python scripts/run_investment_score.py
-  python scripts/run_investment_score.py --weights 0.4 0.3 0.3 --risk-col crime_patrimonial_100k
-  python scripts/run_investment_score.py --room-types "Entire home/apt" "Private room"
+Uso (na raiz do repositório, depois de modelagem/leonardo/scripts/run_hedonic_model.py):
+  python modelagem/leonardo/scripts/run_investment_score.py
+  python modelagem/leonardo/scripts/run_investment_score.py --weights 0.4 0.3 0.3 --risk-col crime_patrimonial_100k
+  python modelagem/leonardo/scripts/run_investment_score.py --room-types "Entire home/apt" "Private room"
 
 Pesos na ordem retorno turismo risco (normalizados para somar 1). O desenho do score, o que ele
-NÃO é (não é um ROI em reais) e a leitura das tabelas estão em docs/score-investimento.md.
+NÃO é (não é um ROI em reais) e a leitura das tabelas estão em modelagem/leonardo/docs/score-investimento.md.
 
 Entrada:
   data/processed/listings_aggregated.csv
-  data/processed/listings_oof_predictions.csv     (scripts/run_hedonic_model.py)
+  data/processed/listings_oof_predictions.csv     (modelagem/leonardo/scripts/run_hedonic_model.py)
 Saída (outputs/score/):
   celulas_distrito_perfil.csv     todas as células, com score ou motivo de exclusão
   ranking_score.csv               células elegíveis: score, intervalo, estabilidade, alertas
@@ -27,10 +27,10 @@ from pathlib import Path
 
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # raiz, para importar `src`
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # raiz do repositório
 
-from src import hedonic as h  # noqa: E402
-from src import score as sc  # noqa: E402
+from modelagem.leonardo import hedonic as h  # noqa: E402
+from modelagem.leonardo import score as sc  # noqa: E402
 
 DATA = Path("data/processed/listings_aggregated.csv")
 OOF = Path("data/processed/listings_oof_predictions.csv")

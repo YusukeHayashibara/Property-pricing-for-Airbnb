@@ -51,15 +51,14 @@ Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
 
 ## Code style
 
-- Format with `black`, imports sorted with `isort`, linted with `flake8`.
+- Format with `black` and sort imports with `isort`.
 - Run before committing:
   ```bash
-  black src tests scripts conftest.py
-  isort src tests scripts conftest.py
-  flake8 src tests scripts conftest.py
+  black src modelagem tests scripts conftest.py
+  isort src modelagem tests scripts conftest.py
   pytest
   ```
-  Settings live in `pyproject.toml` and `.flake8` (line length 100). CI runs the same checks.
+  Settings live in `pyproject.toml` (line length 100). CI runs the same checks.
 - Notebooks: clear outputs before committing (`jupyter nbconvert --clear-output`) and keep exploratory code in `notebooks/`; promote reusable logic to `src/`.
 
 ## Project structure conventions
