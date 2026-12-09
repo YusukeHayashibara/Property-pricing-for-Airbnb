@@ -31,7 +31,7 @@ gantt
     Apresentação 2                         :milestone, m2, 2026-11-12, 0d
 
     section Fase 3 - Modelagem
-    IPTU por distrito e picos (Yusuke)     :done, p3a, 2026-11-12, 2026-11-19
+    IPTU por distrito e picos              :done, p3a, 2026-11-12, 2026-11-19
     Simulador A-E e Pareto (Yusuke)        :done, p3b, 2026-11-19, 2026-11-26
     Hedônico e score (Leonardo)            :done, p3c, 2026-11-19, 2026-11-30
     Rodada nos dados reais                 :done, p3d, 2026-12-08, 1d
@@ -137,14 +137,3 @@ Duas modelagens independentes, cada uma na pasta do autor (`modelagem/README.md`
 - **Marco:** modelos rodando nos dados reais (2026-12-08). A meta original era 2026-11-29.
 - **Em discussão no grupo:** qual modelagem é a linha principal do relatório e como as duas se combinam.
 
-## Fase 4 — Validação e relatório (mês 4): validação feita; relatório pendente
-
-- **Sensibilidade e robustez:**
-  - Score: bootstrap, sorteio de pesos e cenários rodados nos dados reais. O ranking é sensível aos pesos:
-    sorteando os pesos ao acaso, em média só metade a 60% do top 10 se mantém, e só 1 das 30 primeiras células
-    é marcada como estável.
-  - Pareto: rodado de novo com os dados regenerados. Os 4 distritos do centro continuam na frente 1 (Sé e
-    República passaram a dominar 4 distritos em vez de 5), e as microrregiões não mudaram.
-  - Simulador: diária, ocupação e receita idênticas antes e depois da regeneração dos dados.
-- **Relatório final e slides:** ainda não estão no repositório.
-- **Marco:** relatório final entregue e Apresentação 3 (2026-12-10).
