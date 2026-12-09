@@ -8,12 +8,12 @@ um Airbnb.
 | Arquivo | O que faz |
 |---|---|
 | `modelo.py` | Funções reutilizáveis e o simulador `avaliar_casa` |
-| `notebooks/modelagem.ipynb` | Treino e validação dos passos A–E; salva `data/processed/modelo/modelo.joblib` |
+| `notebooks/modelagem.ipynb` | Treino e validação dos passos A, C e D; salva `data/processed/modelo/modelo.joblib` |
 | `notebooks/dataset_crime_iptu_receita.ipynb` | Tabela por distrito com IPTU (mediana e picos do venal/m²), crime e receita |
 | `notebooks/escolha_bairros.ipynb` | Ordenação não dominada (Pareto) dos distritos |
 | `notebooks/microrregioes_centro.ipynb` | Grade de 400 m em República, Sé, Liberdade e Bela Vista, com Pareto por célula |
 
-## Simulador (passos A–E)
+## Simulador (passos A, C e D)
 
 O usuário informa os atributos da casa, as comodidades e o endereço. Só entram coisas que o dono sabe informar:
 nada de avaliações, notas, histórico do anfitrião ou mínimo de noites.
@@ -21,13 +21,19 @@ nada de avaliações, notas, histórico do anfitrião ou mínimo de noites.
 - **[A] Diária:** gradient boosting quantílico do log-preço (q10, q50, q90), com 63 variáveis (imóvel, comodidades,
   latitude/longitude e preço médio dos vizinhos de outros anfitriões). Validação agrupada por anfitrião e intervalo
   calibrado por regressão quantílica conformal.
-- **[B] Foto:** ajuste do resíduo pelo embedding CLIP da capa. Não melhorou o erro, então ficou fora da última
-  rodada do modelo.
+- **[B] Foto (retirado):** o ajuste do resíduo pelo embedding CLIP da capa piorou o erro mediano (18,2% → 18,7%) e
+  foi tirado do simulador e do notebook. O resultado fica registrado na §3 do `modelagem.ipynb`; os estudos de
+  imagem ficam em `notebooks/imageAnalysis/`.
 - **[C] Ocupação:** não é prevista pelos atributos. Vem da distribuição de anúncios maduros do mesmo distrito ×
   perfil, encolhida para tipologia × perfil e para o perfil.
 - **[D] Receita:** diária × ocupação por Monte Carlo, com faixa de 80%.
-- **[E] Investimento:** custo pelo venal/m² do IPTU (distrito × tipo) × fator venal→mercado, depois yield bruto e
-  comparação entre distritos.
+- **E se a casa estivesse em outro distrito:** a mesma casa avaliada nos 96 distritos (diária, ocupação, receita e
+  risco de não engrenar), sem score nem pesos.
+
+Havia um passo **[E] Investimento** (custo pelo venal/m² × fator venal→mercado do FipeZAP, depois yield bruto). Ele
+foi retirado em 2026-12-09: o fator era um número único e aproximado para a cidade (≈ 4,63, a partir de um valor de
+R$/m² do FipeZAP não confirmado). O custo continua no projeto, mas só na escolha de onde investir, pelo venal/m²
+direto.
 
 ## Onde investir
 

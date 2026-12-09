@@ -1,10 +1,16 @@
-"""Modelo "quanto a sua casa renderia no Airbnb" (passos A a E).
+"""Modelo "quanto a sua casa renderia no Airbnb" (passos A, C e D).
 
     [A] diária        modelo hedônico por anúncio (gradient boosting quantílico, log-preço)
-    [B] foto          ajuste do resíduo de [A] pelo embedding CLIP da capa
     [C] ocupação      distribuição por distrito × perfil, encolhida para tipologia × perfil e perfil
     [D] receita       diária × ocupação por Monte Carlo
-    [E] investimento  custo pelo IPTU (venal/m² do distrito e do tipo) → yield e score por distrito
+
+O passo [B] (ajuste da diária pelo embedding CLIP da foto de capa) foi retirado: piorou o erro mediano
+(18,2% → 18,7%). Os estudos de imagem ficam em notebooks/imageAnalysis/. As letras foram mantidas para não
+renumerar os passos citados nos documentos.
+
+O antigo passo [E] (custo pelo IPTU × fator venal→mercado do FipeZAP → yield) também foi retirado: o fator era um
+número único e aproximado para a cidade. O custo entra só na escolha de onde investir (escolha_bairros e
+microrregioes_centro), pelo venal/m² direto.
 
 O treino e a avaliação estão em modelagem/yusuke/notebooks/modelagem.ipynb; aqui ficam as funções reutilizáveis
 e o simulador (`avaliar_casa`). Só entram como features coisas que o dono da casa sabe informar:
@@ -425,7 +431,7 @@ def simular_receita(q10, q50, q90, quantis_ocup, n=5000, seed=SEED):
 
 
 # ---------------------------------------------------------------------------------------------
-# [E] Investimento: IPTU por distrito × tipo
+# IPTU: venal/m² por imóvel (usado em microrregioes_centro)
 # ---------------------------------------------------------------------------------------------
 RES = [
     "Residência",
@@ -474,13 +480,6 @@ def carregar_iptu():
     return r[["distrito", "sq", "tipo", "venal_m2", "area_construida"]]
 
 
-def tipo_imovel(property_type):
-    """Mapeia o property_type do Airbnb para o tipo do IPTU (apartamento × casa)."""
-    s = pd.Series(property_type).fillna("").str.lower()
-    casa = s.str.contains("home|house|casa|townhouse|villa|cottage|bungalow|chalet|farm|tiny")
-    return pd.Series(np.where(casa, "casa", "apartamento"), index=s.index)
-
-
 # ---------------------------------------------------------------------------------------------
 # Simulador
 # ---------------------------------------------------------------------------------------------
@@ -525,65 +524,44 @@ def _casa_para_frame(casa, bundle):
     return row
 
 
-def prever_diaria(row, bundle, emb_foto=None):
-    """Quantis do log da diária por [A]. O ajuste da foto [B] vem à parte e **não** desloca a faixa:
-    na validação ele não reduziu o erro mediano (ver modelagem.ipynb §3)."""
+def prever_diaria(row, bundle):
+    """Quantis do log da diária por [A]."""
     X, _ = montar_features(row, bundle["categorias"])
-    p = bundle["modelo_A"].predict(X).iloc[0].to_dict()
-    p["ajuste_foto"] = 0.0
-    if emb_foto is not None and bundle.get("modelo_B") is not None:
-        p["ajuste_foto"] = float(bundle["modelo_B"].predict(emb_foto.reshape(1, -1))[0])
-    return p
+    return bundle["modelo_A"].predict(X).iloc[0].to_dict()
 
 
-def avaliar_casa(casa, bundle, foto=None, n_sim=5000, distritos_alternativos=True):
+def avaliar_casa(casa, bundle, n_sim=5000, distritos_alternativos=True):
     """Ponto de entrada do produto.
 
     casa: dict com room_type, property_type, accommodates, bedrooms, beds, bathrooms, amenities (lista),
-          area_m2, e latitude/longitude **ou** distrito. `banheiro_compartilhado` opcional.
-    foto: caminho de uma foto (opcional) → ajuste [B], conceitos visuais e comparáveis.
+          e latitude/longitude **ou** distrito. `banheiro_compartilhado` opcional.
     """
     row = _casa_para_frame(casa, bundle)
     lat, lon = float(row.loc[0, "latitude"]), float(row.loc[0, "longitude"])
     dist = chave(casa["distrito"]) if casa.get("distrito") else localizar_distrito(lat, lon, bundle)
 
-    emb = None
-    if foto is not None and bundle.get("modelo_B") is not None:
-        from src.imagens import embedding_clip
-
-        emb = embedding_clip([foto])[0]
-    p = prever_diaria(row, bundle, emb)
+    p = prever_diaria(row, bundle)
 
     pf = perfil([casa["room_type"]], [casa["accommodates"]]).iloc[0]
     oc = bundle["ocupacao"].loc[(dist, pf)]
     qocc = oc[[f"p{int(x * 100)}" for x in Q_OCUP]].values.astype(float)
     rec, _, _ = simular_receita(p["q10"], p["q50"], p["q90"], qocc, n_sim)
 
-    tipo = tipo_imovel([casa.get("property_type", "")]).iloc[0]
-    custo, custo_lo, custo_hi = custo_imovel(dist, tipo, casa.get("area_m2", np.nan), bundle)
-
     out = {
         "distrito": dist,
         "perfil": pf,
-        "tipo_iptu": tipo,
         "diaria": {
             "p10": np.exp(p["q10"]),
             "p50": np.exp(p["q50"]),
             "p90": np.exp(p["q90"]),
-            "ajuste_foto_%": 100 * np.expm1(p["ajuste_foto"]),
         },
         "ocupacao_noites": dict(zip([f"p{int(x * 100)}" for x in Q_OCUP], qocc)),
         "p_inativo": float(oc["p_inativo"]),
         "receita_anual": {
             k: float(np.percentile(rec, v)) for k, v in (("p10", 10), ("p50", 50), ("p90", 90))
         },
-        "custo_estimado": custo,
-        "custo_faixa_picos": (custo_lo, custo_hi),
-        "yield_bruto_%": 100 * float(np.median(rec)) / custo if custo == custo else np.nan,
     }
-    out["comparaveis"] = comparaveis(row, bundle, emb)
-    if emb is not None and "eixos_conceitos" in bundle:
-        out["foto_conceitos"] = conceitos_foto(emb, bundle)
+    out["comparaveis"] = comparaveis(row, bundle)
     if distritos_alternativos:
         out["outros_distritos"] = e_se_outro_distrito(casa, bundle)
     return out
@@ -601,67 +579,8 @@ def localizar_distrito(lat, lon, bundle):
     return c.index[np.argmin(haversine_km(c["lat"].values, c["lon"].values, lat, lon))]
 
 
-def custo_imovel(dist, tipo, area_m2, bundle):
-    """Custo ≈ venal/m² mediano (distrito × tipo) × fator venal→mercado × área.
-
-    Em apartamentos de distritos com venal/m² bimodal, devolve também a faixa entre os dois picos
-    (pico1, pico2): os dois picos são, em geral, dois padrões de prédio (ver notebook de modelagem).
-    """
-    venal = bundle["venal"].get((dist, tipo), bundle["venal"].get((dist, "apartamento"), np.nan))
-    f = bundle["fator_mercado"] * area_m2
-    lo = hi = np.nan
-    if tipo == "apartamento" and dist in bundle["picos"]:
-        lo, hi = (v * f for v in bundle["picos"][dist])
-    return venal * f, lo, hi
-
-
-def conceitos_foto(emb, bundle):
-    """z de cada conceito (limpeza, luz, decoração…) da foto em relação às capas da amostra."""
-    eixos = bundle["eixos_conceitos"]
-    s = eixos.values @ emb
-    return pd.Series(
-        (s - bundle["conceitos_media"]) / bundle["conceitos_dp"], index=eixos.index
-    ).round(2)
-
-
-class AjusteFoto:
-    """[B] Ridge no PCA do embedding CLIP prevendo o resíduo de [A], com encolhimento.
-
-    O `fator` (≤ 1) é a inclinação de resíduo_real ~ previsão_fora_da_amostra: se a foto prevê o
-    resíduo com ruído, o ajuste é encolhido na mesma proporção.
-    """
-
-    def __init__(self, n_comp=64, alpha=10.0):
-        self.n_comp, self.alpha = n_comp, alpha
-
-    def _pipe(self):
-        from sklearn.decomposition import PCA
-        from sklearn.linear_model import Ridge
-        from sklearn.pipeline import make_pipeline
-
-        return make_pipeline(PCA(self.n_comp, random_state=SEED), Ridge(self.alpha))
-
-    def oof(self, emb, resid, grupos, n_splits=5):
-        from sklearn.model_selection import GroupKFold
-
-        p = np.zeros(len(resid))
-        for tr, te in GroupKFold(n_splits).split(emb, resid, grupos):
-            p[te] = self._pipe().fit(emb[tr], resid[tr]).predict(emb[te])
-        return p
-
-    def fit(self, emb, resid, grupos):
-        p = self.oof(emb, resid, grupos)
-        self.fator = float(np.clip(np.polyfit(p, resid, 1)[0], 0, 1))
-        self.pipe = self._pipe().fit(emb, resid)
-        return self
-
-    def predict(self, emb):
-        return self.fator * self.pipe.predict(emb)
-
-
-def comparaveis(row, bundle, emb=None, n=5, raio_km=3.0):
-    """Anúncios reais mais parecidos: mesmo room_type, perto, capacidade/quartos/banheiros parecidos;
-    com foto, reordena pela similaridade da capa."""
+def comparaveis(row, bundle, n=5, raio_km=3.0):
+    """Anúncios reais mais parecidos: mesmo room_type, perto, capacidade/quartos/banheiros parecidos."""
     base = bundle["base_comparaveis"]
     lat, lon = float(row.loc[0, "latitude"]), float(row.loc[0, "longitude"])
     c = base[base["room_type"] == row.loc[0, "room_type"]].copy()
@@ -678,16 +597,6 @@ def comparaveis(row, bundle, emb=None, n=5, raio_km=3.0):
         + perto["km"] / raio_km
     )
     perto = perto.assign(dissimilaridade=dif)
-    if emb is not None and "emb_ids" in bundle:
-        pos = pd.Series(np.arange(len(bundle["emb_ids"])), index=bundle["emb_ids"])
-        tem = perto["id"].isin(pos.index)
-        sim = pd.Series(np.nan, index=perto.index)
-        sim[tem] = bundle["emb"][pos[perto.loc[tem, "id"]].values] @ emb
-        perto["sim_foto"] = sim
-        perto["dissimilaridade"] = (
-            perto["dissimilaridade"]
-            + (1 - perto["sim_foto"].fillna(perto["sim_foto"].min() if tem.any() else 0.7)) * 3
-        )
     cols = [
         "id",
         "listing_url",
@@ -699,15 +608,14 @@ def comparaveis(row, bundle, emb=None, n=5, raio_km=3.0):
         "price_num",
         "estimated_occupancy_l365d",
         "estimated_revenue_l365d",
-    ] + (["sim_foto"] if "sim_foto" in perto else [])
+    ]
     return perto.nsmallest(n, "dissimilaridade")[cols].reset_index(drop=True)
 
 
 def e_se_outro_distrito(casa, bundle, n_sim=2000):
-    """A mesma casa em cada distrito: diária, receita mediana, custo e yield. Base do mapa [E]."""
+    """A mesma casa em cada distrito: diária, ocupação, receita mediana e risco de não engrenar."""
     linhas = []
     pf = perfil([casa["room_type"]], [casa["accommodates"]]).iloc[0]
-    tipo = tipo_imovel([casa.get("property_type", "")]).iloc[0]
     for dist, (lat, lon) in bundle["centro_distrito"].iterrows():
         c = {**casa, "latitude": lat, "longitude": lon, "distrito": dist}
         row = _casa_para_frame(c, bundle)
@@ -717,7 +625,6 @@ def e_se_outro_distrito(casa, bundle, n_sim=2000):
         oc = bundle["ocupacao"].loc[(dist, pf)]
         qocc = oc[[f"p{int(x * 100)}" for x in Q_OCUP]].values.astype(float)
         rec, _, _ = simular_receita(p["q10"], p["q50"], p["q90"], qocc, n_sim)
-        custo = custo_imovel(dist, tipo, casa.get("area_m2", np.nan), bundle)[0]
         linhas.append(
             {
                 "distrito": dist,
@@ -725,9 +632,6 @@ def e_se_outro_distrito(casa, bundle, n_sim=2000):
                 "ocupacao_p50": qocc[2],
                 "receita_p50": float(np.median(rec)),
                 "p_inativo": float(oc["p_inativo"]),
-                "custo": custo,
-                "yield_%": 100 * float(np.median(rec)) / custo,
-                "crime_violento_mil": bundle["crime"].get(dist, np.nan),
             }
         )
-    return pd.DataFrame(linhas).set_index("distrito").sort_values("yield_%", ascending=False)
+    return pd.DataFrame(linhas).set_index("distrito").sort_values("receita_p50", ascending=False)

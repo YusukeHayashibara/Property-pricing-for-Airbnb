@@ -34,7 +34,7 @@ Roteiro sugerido, na ordem em que o trabalho foi feito:
 
 | Pasta | Autor | O que responde |
 |---|---|---|
-| [`modelagem/yusuke/`](modelagem/yusuke/) | Vinicio Yusuke | **Quanto uma casa específica renderia no Airbnb:** diária, ocupação, receita anual com faixa de incerteza e yield. **Onde investir:** ordenação não dominada (Pareto) dos distritos e de microrregiões de 400 m no centro, sem pesos entre os critérios |
+| [`modelagem/yusuke/`](modelagem/yusuke/) | Vinicio Yusuke | **Quanto uma casa específica renderia no Airbnb:** diária, ocupação e receita anual com faixa de incerteza. **Onde investir:** ordenação não dominada (Pareto) dos distritos e de microrregiões de 400 m no centro, sem pesos entre os critérios |
 | [`modelagem/leonardo/`](modelagem/leonardo/) | Leonardo Runho | **Receita esperada por anúncio** (modelo hedônico em dois estágios) e **score composto de investimento** por distrito × perfil, com bootstrap, sorteio de pesos e cenários |
 
 ## Principais resultados
@@ -55,7 +55,7 @@ Roteiro sugerido, na ordem em que o trabalho foi feito:
 | Fonte | Papel | O que fornece |
 |---|---|---|
 | IPTU-SP + GeoSampa | Custo (base) | Valor venal por m², área e idade de todo o cadastro imobiliário (~3,8 milhões de linhas), ligado ao distrito pela quadra fiscal (99,94%) |
-| FipeZAP | Validação de preço | Índice histórico de preços e tendência |
+| FipeZAP | Validação de preço (avaliado, não usado) | Índice histórico de preços e tendência; só existe para a cidade inteira |
 | Inside Airbnb (São Paulo) | Receita | Diária, ocupação estimada e atributos dos anúncios |
 | Google Places / TripAdvisor | Turismo | Pontos de interesse, localização e notas (os POIs do OpenStreetMap são usados enquanto não houver chave do Google Places) |
 | Google Street View | Imagens de rua | Análise de segurança a partir de imagens |
@@ -63,8 +63,8 @@ Roteiro sugerido, na ordem em que o trabalho foi feito:
 
 > **Sobre os dados imobiliários:** os valores do IPTU-SP são *fiscais* (valor venal), não preços de mercado, e o
 > FipeZAP só existe para a cidade inteira. Por isso o projeto trabalha no nível **distrito + perfil de imóvel**: o
-> Inside Airbnb fornece atributos e receita, o IPTU-SP fornece um sinal relativo de custo por distrito, e o FipeZAP
-> serve como um único fator de tendência para calibrar o nível.
+> Inside Airbnb fornece atributos e receita, e o IPTU-SP fornece um sinal relativo de custo por distrito. O FipeZAP
+> daria só um fator único para o nível em reais, que não muda nenhum ranking; por isso não é usado nas modelagens.
 
 > **Mudanças de escopo:** em 2026-08-14 o projeto passou do Rio de Janeiro para São Paulo, acompanhando os dados do
 > Inside Airbnb. Em 2026-09-07 foram decididas as fontes de custo (IPTU-SP) e de risco (SSP-SP) e a unidade espacial

@@ -6,7 +6,7 @@ mas respondem perguntas diferentes.
 
 | Pasta | Autor | Pergunta |
 |---|---|---|
-| [`yusuke/`](yusuke/) | Yusuke Hayashibara | Quanto uma casa específica renderia no Airbnb (diária, ocupação, receita e yield em R$), e onde investir por ordenação não dominada (Pareto), sem pesos |
+| [`yusuke/`](yusuke/) | Yusuke Hayashibara | Quanto uma casa específica renderia no Airbnb (diária, ocupação e receita em R$), e onde investir por ordenação não dominada (Pareto), sem pesos |
 | [`leonardo/`](leonardo/) | Leonardo Runho | Receita esperada por anúncio (modelo hedônico em dois estágios) e score composto de investimento por distrito × perfil, com análise de sensibilidade |
 
 Módulos compartilhados com o resto do projeto (por exemplo `src/imagens.py`) continuam em `src/`.
