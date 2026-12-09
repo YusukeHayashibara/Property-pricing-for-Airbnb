@@ -34,7 +34,7 @@ Roteiro sugerido, na ordem em que o trabalho foi feito:
 
 | Pasta | Autor | O que responde |
 |---|---|---|
-| [`modelagem/yusuke/`](modelagem/yusuke/) | Yusuke Hayashibara | **Quanto uma casa específica renderia no Airbnb:** diária, ocupação, receita anual com faixa de incerteza e yield. **Onde investir:** ordenação não dominada (Pareto) dos distritos e de microrregiões de 400 m no centro, sem pesos entre os critérios |
+| [`modelagem/yusuke/`](modelagem/yusuke/) | Vinicio Yusuke | **Quanto uma casa específica renderia no Airbnb:** diária, ocupação, receita anual com faixa de incerteza e yield. **Onde investir:** ordenação não dominada (Pareto) dos distritos e de microrregiões de 400 m no centro, sem pesos entre os critérios |
 | [`modelagem/leonardo/`](modelagem/leonardo/) | Leonardo Runho | **Receita esperada por anúncio** (modelo hedônico em dois estágios) e **score composto de investimento** por distrito × perfil, com bootstrap, sorteio de pesos e cenários |
 
 ## Principais resultados
