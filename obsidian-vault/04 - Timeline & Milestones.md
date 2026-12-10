@@ -90,7 +90,7 @@ As datas marcadas com #decision são os pontos de tomada de decisão que entram 
 
 - **Marco:** modelos rodando nos dados reais (2026-12-08; a meta original era 2026-11-29).
 - Yusuke: simulador A–D (diária com R² ≈ 0,53 no log e erro mediano ≈ 18%), Pareto de distritos (30 na frente 1)
-  e de microrregiões do centro (14 na frente 1; a melhor é a C037, na República).
+  e de microrregiões do centro (16 na frente 1; a melhor é a C037, na República).
 - Leonardo: hedônico em dois estágios (AUC ≈ 0,79 para ficar ativo, R² ≈ 0,25 no log da receita dos ativos) e
   score por distrito × perfil (133 das 280 células com amostra suficiente).
 - Resumo das decisões em [[05 - Methodology]].
