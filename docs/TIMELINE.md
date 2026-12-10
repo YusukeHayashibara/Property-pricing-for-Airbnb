@@ -122,7 +122,7 @@ Duas modelagens independentes, cada uma na pasta do autor (`modelagem/README.md`
     sem pesos. Com os dados regenerados, a frente 1 tem 30 distritos, entre eles Liberdade, Bela Vista, Sé e
     República.
   - `microrregioes_centro.ipynb`: grade de 400 m nesses 4 distritos, com diária prevista e chance de o anúncio
-    engrenar (AUC ≈ 0,76). A frente 1 tem 14 células; a melhor é a C037, na República.
+    engrenar (AUC ≈ 0,76). A frente 1 tem 16 células; a melhor é a C037, na República.
 - Os picos do venal/m² (distritos com distribuição bimodal) são usados só no custo do IPTU; a receita do Airbnb
   usa a mediana.
 

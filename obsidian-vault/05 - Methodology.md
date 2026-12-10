@@ -79,7 +79,7 @@ Duas modelagens independentes (`modelagem/README.md`):
   ocupação, venal/m² e crime violento, só com distritos que têm ≥ 30 anúncios maduros e ativos (48). Com os dados
   de 2026-12-08, as frentes ficam {1: 30, 2: 15, 3: 2, 4: 1}; os que mais dominam outros são Liberdade, Bela
   Vista, Santa Cecília e Tatuapé. Depois, grade de 400 m em República, Sé, Liberdade e Bela Vista: 68 células,
-  14 na frente 1; a C037 (República) domina 31 células.
+  16 na frente 1; a C037 (República) domina 34 células.
 - #decision 2026-11-30: o modelo hedônico de receita tem dois estágios, `E[receita] = P(ativo) × E[receita | ativo]`,
   porque a receita estimada é 0 para anúncios sem avaliação em 12 meses. Variáveis só **ex-ante** (sem preço,
   avaliações, notas, disponibilidade, atributos do anfitrião; `minimum_nights` fora porque entra na fórmula de
