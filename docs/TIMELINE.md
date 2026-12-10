@@ -64,7 +64,7 @@ gantt
 | 2026-11-30 | Modelo hedônico de receita em dois estágios e score composto de investimento, com bootstrap, sorteio de pesos e cenários, testados em dados sintéticos (`modelagem/leonardo/`) |
 | 2026-12-08 | Dados regenerados com a correspondência revisada e a população. As duas modelagens rodadas nos dados reais. A foto sai do simulador. Código separado por autor em `modelagem/` e README em português com roteiro de leitura |
 | 2026-12-09 | Passo [E] (custo em reais e yield) retirado do simulador: dependia de um fator venal → mercado único e aproximado (FipeZAP). O simulador termina na receita; custo e crime ficam só no Pareto |
-| 2026-12-10 | **Apresentação 3 e entrega do relatório final** (data prevista) |
+| 2026-12-10 | **Apresentação 3** (data prevista) |
 
 ## Fase 1 — Agregação (mês 1): concluída, com decisões em aberto
 
