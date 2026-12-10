@@ -175,8 +175,10 @@ Notas das rotas:
 - **Crime:** os rótulos de DP *não* particionam os distritos. Casamento por nome cobre 48/94; geocodificação
   limitada pelo Nominatim chega a 85/94; 9 nomes informais foram mapeados à mão. No rascunho, A × B
   correlacionavam só em ρ ≈ 0,79; com a correspondência revisada, ρ = 0,94.
-- **O nível do custo do IPTU não tem sentido sozinho** — valor fiscal (mediana ≈ R$ 60/m² de construção). A
-  junção está validada; as modelagens usam o venal/m² em escala relativa.
+- **O nível do custo do IPTU precisa de calibração** — o valor é fiscal, não de mercado, e a
+  junção está validada. Correção de 2026-12-09: `valor_terreno` e `valor_construcao` são valores unitários em R$/m²,
+  então o valor venal é área × unitário. A mediana antiga (≈ R$ 60/m²) dividia o unitário pela área e estava
+  errada; a mediana entre os distritos é de cerca de R$ 2.400/m².
 
 Artefatos (fora do git, em `data/`): `data/external/{distrito_municipal.geojson, quadra_fiscal.gpkg,
 quadra_to_distrito.csv, dp_to_distrito.csv, poi_by_distrito.csv, populacao_distrito_2022.csv}`.

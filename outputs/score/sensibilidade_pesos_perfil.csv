@@ -1,0 +1,4 @@
+﻿perfil,n_celulas,spearman_mediana,spearman_p05,sobreposicao_top10_mediana,sobreposicao_top10_p05
+Entire home/apt | 1-2,42,0.683116339306493,-0.023860237492496682,0.5,0.2
+Entire home/apt | 3-4,48,0.8173599681923918,-0.3976824629804166,0.5,0.0
+Entire home/apt | 5+,43,0.8080638419102113,-0.37815275216190275,0.7,0.1

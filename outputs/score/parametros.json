@@ -1,0 +1,18 @@
+{
+  "weights": {
+    "retorno": 0.5,
+    "turismo": 0.25,
+    "risco": 0.25
+  },
+  "risk_col": "crime_total_100k",
+  "appeal_col": "poidens_total",
+  "normalization": "percentil",
+  "min_cell_n": 20,
+  "room_types": [
+    "Entire home/apt"
+  ],
+  "n_boot": 300,
+  "n_draws": 2000,
+  "top_n": 10,
+  "seed": 0
+}
