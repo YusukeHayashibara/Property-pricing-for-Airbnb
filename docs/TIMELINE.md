@@ -3,7 +3,7 @@
 Plano de 4 meses da disciplina **SSC0957 — Prática em Ciência de Dados II**. Esta é a versão para citar no
 relatório; `obsidian-vault/04 - Timeline & Milestones.md` espelha o plano para a discussão do grupo. Atualize os
 dois quando as datas mudarem.
-Última atualização: 2026-12-08.
+Última atualização: 2026-12-09.
 
 ## Visão geral
 
@@ -32,7 +32,7 @@ gantt
 
     section Fase 3 - Modelagem
     IPTU por distrito e picos              :done, p3a, 2026-11-12, 2026-11-19
-    Simulador A-E e Pareto (Yusuke)        :done, p3b, 2026-11-19, 2026-11-26
+    Simulador e Pareto (Yusuke)            :done, p3b, 2026-11-19, 2026-11-26
     Hedônico e score (Leonardo)            :done, p3c, 2026-11-19, 2026-11-30
     Rodada nos dados reais                 :done, p3d, 2026-12-08, 1d
     Modelos rodando                        :milestone, m3, 2026-12-08, 0d
@@ -63,6 +63,7 @@ gantt
 | 2026-11-26 | **Produto definido:** a partir dos atributos da casa (e, na proposta inicial, da foto), estimar quanto ela renderia no Airbnb. Simulador com os passos A a E (diária, foto, ocupação, receita e investimento). Escolha de distritos e de microrregiões do centro por ordenação não dominada (Pareto) |
 | 2026-11-30 | Modelo hedônico de receita em dois estágios e score composto de investimento, com bootstrap, sorteio de pesos e cenários, testados em dados sintéticos (`modelagem/leonardo/`) |
 | 2026-12-08 | Dados regenerados com a correspondência revisada e a população. As duas modelagens rodadas nos dados reais. A foto sai do simulador. Código separado por autor em `modelagem/` e README em português com roteiro de leitura |
+| 2026-12-09 | Passo [E] (custo em reais e yield) retirado do simulador: dependia de um fator venal → mercado único e aproximado (FipeZAP). O simulador termina na receita; custo e crime ficam só no Pareto |
 | 2026-12-10 | **Apresentação 3 e entrega do relatório final** (data prevista) |
 
 ## Fase 1 — Agregação (mês 1): concluída, com decisões em aberto
@@ -78,10 +79,10 @@ gantt
 - **Ainda em aberto:**
   - cesta de crimes e denominador (decisão do grupo; as modelagens usam padrões provisórios e mostram as outras
     opções como cenários);
-  - base de deflação do FipeZAP (proposta: não aplicar ao score, porque um fator único para a cidade não muda o
-    ranking);
   - Google Places no lugar do OSM (sem chave; será declarado como limitação);
   - regra de imputação para os 20 distritos sem delegacia (hoje, o distrito mais próximo).
+- **Resolvido:** o FipeZAP não é usado. Um fator único para a cidade não muda nenhum ranking; saiu do score
+  (2026-11-30) e do simulador (2026-12-09).
 
 ## Fase 2 — Interpretação visual (mês 2): concluída
 
@@ -104,7 +105,7 @@ Duas modelagens independentes, cada uma na pasta do autor (`modelagem/README.md`
 
 **Yusuke Hayashibara (`modelagem/yusuke/`): quanto uma casa renderia e onde investir**
 
-- Simulador com os passos A a E (`modelo.py`, `notebooks/modelagem.ipynb`):
+- Simulador com os passos A a D (`modelo.py`, `notebooks/modelagem.ipynb`):
   - **[A] Diária:** gradient boosting quantílico com 63 variáveis que o dono sabe informar (imóvel, comodidades,
     localização e preço dos vizinhos de outros anfitriões). R² ≈ 0,53 no log do preço e erro mediano ≈ 18%, com
     validação agrupada por anfitrião e sem vazamento. Intervalo de 80% calibrado por regressão quantílica conformal.
@@ -114,7 +115,8 @@ Duas modelagens independentes, cada uma na pasta do autor (`modelagem/README.md`
     poucos dados.
   - **[D] Receita:** Monte Carlo de diária × ocupação. Sem viés (50,8% abaixo da mediana prevista) e com cobertura
     de 85%, mas com faixa larga, porque a ocupação depende da operação do anfitrião.
-  - **[E] Investimento:** custo pelo venal/m² do IPTU vezes um fator venal → mercado (≈ 4,63) e yield bruto.
+  - O passo **[E] Investimento** (venal/m² do IPTU × fator venal → mercado ≈ 4,63 e yield bruto) foi retirado em
+    2026-12-09: o fator vinha de um valor do FipeZAP aproximado e não confirmado.
 - Onde investir:
   - `escolha_bairros.ipynb`: ordenação não dominada (Pareto) dos distritos por diária, ocupação, custo e crime,
     sem pesos. Com os dados regenerados, a frente 1 tem 30 distritos, entre eles Liberdade, Bela Vista, Sé e

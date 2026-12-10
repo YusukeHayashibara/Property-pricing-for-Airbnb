@@ -3,29 +3,32 @@ date: 2026-08-13
 attendees:
 ---
 
-# 2026-08-13 - Kickoff Meeting
+# 2026-08-13 - Reunião de início
 
-## Agenda
+## Pauta
 
-- Repository and vault walkthrough
-- Confirm data sources and known limitations
-- Assign initial roles
+- Apresentação do repositório e do vault
+- Confirmar as fontes de dados e as limitações conhecidas
+- Definir os papéis iniciais
 
-## Discussion
+## Discussão
 
-- Repository scaffolded: `src/`, `data/`, `notebooks/`, `outputs/`, `docs/`, and this Obsidian vault for shared notes.
-- Reviewed the 5 data sources and their roles — see [[02 - Data Sources]] section notes: [[ITBI]], [[FipeZAP]], [[Inside Airbnb]], [[Google Places - TripAdvisor]], [[ISP]].
+- Estrutura do repositório criada: `src/`, `data/`, `notebooks/`, `outputs/`, `docs/` e este vault do Obsidian
+  para as notas do grupo.
+- Revisão das 5 fontes de dados e do papel de cada uma (notas em `02 - Data Sources/`): [[ITBI]], [[FipeZAP]],
+  [[Inside Airbnb]], [[Google Places - TripAdvisor]], [[ISP]].
 
-## Decisions
+## Decisões
 
-- #decision Use this Obsidian vault (versioned in the same git repo) as the team's shared knowledge base; see `../CONTRIBUTING.md` for sync workflow.
+- #decision Usar este vault do Obsidian (versionado no mesmo repositório git) como base de conhecimento do
+  grupo; o fluxo de sincronização está em `../CONTRIBUTING.md`.
 
-## Action items
+## Tarefas
 
-- [ ] Fill in [[03 - Team & Roles]] with actual names and assignments — @everyone
-- [ ] Confirm current availability/format of each data source — @owner-tbd
-- [ ] Set up local dev environment (`environment.yml` or `requirements.txt`) — @everyone
+- [ ] Preencher [[03 - Team & Roles]] com os nomes e as atribuições — @todos
+- [ ] Confirmar disponibilidade e formato atuais de cada fonte — @responsável-a-definir
+- [ ] Preparar o ambiente local (`environment.yml` ou `requirements.txt`) — @todos
 
-## Open questions
+## Perguntas abertas
 
-- #open-question Primary communication channel for the team (see [[03 - Team & Roles]])
+- #open-question Canal principal de comunicação do grupo (veja [[03 - Team & Roles]])

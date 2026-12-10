@@ -3,24 +3,24 @@ date: {{date:YYYY-MM-DD}}
 attendees:
 ---
 
-# {{date:YYYY-MM-DD}} - Meeting Title
+# {{date:YYYY-MM-DD}} - Título da reunião
 
-## Agenda
-
--
-
-## Discussion
+## Pauta
 
 -
 
-## Decisions
+## Discussão
+
+-
+
+## Decisões
 
 - #decision
 
-## Action items
+## Tarefas
 
-- [ ] Task — @owner — due date
+- [ ] Tarefa — @responsável — prazo
 
-## Open questions
+## Perguntas abertas
 
 - #open-question

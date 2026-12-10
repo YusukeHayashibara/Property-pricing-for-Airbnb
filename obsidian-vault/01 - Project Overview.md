@@ -1,41 +1,67 @@
-# Project Overview
+# Visão geral do projeto
 
-Developed for **SSC0957 — Practical Data Science II**.
+Desenvolvido para **SSC0957 — Prática em Ciência de Dados II**.
 
-## Question
+## Pergunta
 
-> Which regions and property profiles in São Paulo maximize the expected return of an Airbnb, once the return is adjusted for the surrounding crime risk and tourist attractiveness?
+> Quais regiões e perfis de imóvel em São Paulo maximizam o retorno esperado de um Airbnb, depois de ajustar
+> esse retorno pelo risco de crime e pela atratividade turística do entorno?
 
-> #decision (2026-08-14): project scope shifted from Rio de Janeiro to **São Paulo** — the Inside Airbnb export the team is working with is a São Paulo snapshot (see [[Inside Airbnb]] EDA). [[ITBI]] and [[ISP]] are Rio-specific and need São Paulo replacements before the cost/risk pipeline steps can run; see the open questions logged in those notes. Decision log: [[05 - Methodology]].
+> #decision (2026-08-14): o escopo mudou do Rio de Janeiro para **São Paulo**, porque o export do Inside Airbnb
+> que o grupo usa é de São Paulo (veja a EDA em [[Inside Airbnb]]). As fontes do Rio foram trocadas: custo pelo
+> IPTU-SP ([[ITBI]]) e risco pela SSP-SP ([[ISP]]). Registro: [[05 - Methodology]].
 
-> #decision (2026-09-07): cost source = **IPTU-SP**, risk source = **SSP-SP**, common spatial unit = **distrito** (see [[ITBI]], [[ISP]], [[09 - Spatial Aggregation]]).
+> #decision (2026-09-07): fonte de custo = **IPTU-SP**, fonte de risco = **SSP-SP**, unidade espacial comum =
+> **distrito** (veja [[ITBI]], [[ISP]], [[09 - Spatial Aggregation]]).
 
-## Framing
+## Produto
 
-Spatial multi-criteria optimization, following the causal chain:
+> #decision (2026-11-26): **produto definido.** O usuário informa os atributos da casa (quartos, comodidades,
+> endereço) e recebe quanto ela renderia no Airbnb: diária, ocupação e receita anual, com faixa de incerteza. A
+> proposta inicial também usava a **foto** da casa.
+
+> #decision (2026-12-08): a foto **saiu do simulador**. O ajuste pelo embedding CLIP da capa piorou o erro
+> mediano da diária (de 18,2% para 18,7%). As análises de foto, Street View e avaliações continuam como
+> estudo complementar (`notebooks/imageAnalysis/`).
+
+> #decision (2026-12-09): o passo de **custo em reais e yield** ([E]) saiu do simulador. Ele dependia de um fator
+> venal → mercado único e aproximado, tirado do FipeZAP. O simulador termina na receita.
+
+Junto com o simulador, o projeto responde **onde investir**: a escolha de distritos e de microrregiões do centro
+por ordenação não dominada (Pareto), sem pesos entre os objetivos. Detalhes em [[05 - Methodology]].
+
+Isso encerra a discussão de "possível mudança de foco" aberta em 2026-08-14 (trocar "qual imóvel comprar" por
+"qual anúncio rende mais", com Street View). O produto ficou no meio: parte dos atributos que o dono conhece,
+sem depender de dados de transação, e a imagem ficou como estudo à parte.
+
+## Enquadramento
+
+Otimização espacial multicritério, seguindo a cadeia causal:
 
 ```
-cost → Airbnb revenue → tourist appeal → crime risk → investment score
+custo → receita do Airbnb → atratividade turística → risco de crime → onde investir
 ```
 
-Rather than only listing cheap properties, the goal is a composite **investment score** per region + property profile.
+Há duas modelagens independentes, cada uma na pasta do autor (`../modelagem/README.md`):
 
-## Why "region + property profile" and not individual listings
+- **Yusuke (`modelagem/yusuke/`):** simulador por casa (passos A a D) e escolha de distritos e microrregiões por
+  Pareto.
+- **Leonardo (`modelagem/leonardo/`):** modelo hedônico de receita em dois estágios e score composto por
+  distrito × perfil.
 
-ITBI and FipeZAP give price and location but not property attributes (bedrooms, area, etc.). So the analysis works at the microregion level: Inside Airbnb supplies attribute/revenue data, ITBI/FipeZAP supply cost per m² per microregion.
+#open-question (2026-12-08): qual das duas é a linha principal do relatório e como elas se combinam.
 
-See [[05 - Methodology]] for the full pipeline and [[08 - References & Literature]] for background reading.
+## Por que "região + perfil" e não o imóvel à venda
 
-## Possible pivot — under discussion, not decided
+O IPTU-SP descreve o cadastro inteiro (3,8 milhões de imóveis) com valores fiscais, sem preço de transação nem
+anúncio de venda. Por isso o custo entra como venal/m² do distrito (e do tipo de imóvel), e os atributos vêm do
+Inside Airbnb. O simulador estima quanto **uma casa com esses atributos** renderia naquele lugar, não ranqueia
+imóveis à venda.
 
-#open-question (2026-08-14): the team is unsure whether "best property to buy" is answerable with current data, since neither [[ITBI]]-style transaction data nor [[FipeZAP]] carry property attributes (bedrooms, area, condition) — the project already works around this by scoring at the region + property-profile level rather than per-property (see above), but that's a workaround, not a fix.
-
-Idea being floated as an alternative framing: instead of "which property should I buy to run as an Airbnb," ask **"which existing Airbnb listing/operation is performing best"** — using Inside Airbnb's own attributes and performance data directly, plus **Google Street View imagery** of the property/block as an additional visual signal (curb appeal, building condition, street character) feeding the tourist-appeal or investment-score side. This would reduce reliance on ITBI/FipeZAP entirely.
-
-Still just an idea — no decision made. If pursued, it changes the causal chain above and likely drops or reduces the role of [[ITBI]] and [[FipeZAP]]. Revisit and log the outcome in [[05 - Methodology]]'s decision log once discussed with the team.
+Veja [[05 - Methodology]] para o pipeline completo e [[08 - References & Literature]] para leituras.
 
 ## Links
 
-- Code repo root README: `../README.md`
-- Data sources detail: [[ITBI]], [[FipeZAP]], [[Inside Airbnb]], [[Google Places - TripAdvisor]], [[ISP]]
-- Timeline: [[04 - Timeline & Milestones]]
+- README do repositório: `../README.md`
+- Fontes: [[Inside Airbnb]], [[ITBI]], [[ISP]], [[FipeZAP]], [[Google Places - TripAdvisor]]
+- Cronograma: [[04 - Timeline & Milestones]]

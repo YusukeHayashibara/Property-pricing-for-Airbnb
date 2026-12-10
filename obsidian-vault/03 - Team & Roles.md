@@ -1,23 +1,25 @@
-# Team & Roles
+# Equipe e papéis
 
-> Fill in names/handles once the group is finalized. Roles can rotate by project phase — update here when they do.
+> Preencha nomes e usuários quando o grupo estiver fechado. Os papéis podem mudar por fase do projeto;
+> atualize aqui quando mudarem.
 
-| Name | GitHub handle | Primary role | Pipeline area |
+| Nome | Usuário no GitHub | Papel principal | Área do pipeline |
 |------|----------------|---------------|----------------|
-| | | | Data collection (IPTU-SP, GeoSampa) |
-| | | | Data collection (Inside Airbnb, FipeZAP) |
-| | | | Data collection (Google Places/TripAdvisor, SSP-SP) |
-| | | | Spatial analysis / PySal |
-| | | | Modeling (scikit-learn hedonic model) |
-| | | | Visualization / reporting |
+| | | | Coleta de dados (IPTU-SP, GeoSampa) |
+| | | | Coleta de dados (Inside Airbnb, FipeZAP) |
+| | | | Coleta de dados (Google Places/TripAdvisor, SSP-SP) |
+| | | | Análise espacial / PySal |
+| | | | Modelagem (modelo hedônico com scikit-learn) |
+| | | | Visualização / relatório |
 
-## Working agreements
+## Combinados
 
-- Weekly sync — log notes in `06 - Meetings/`.
-- Branch/PR/commit conventions: see `../CONTRIBUTING.md`.
-- Decisions that affect scope or methodology get logged here or in [[05 - Methodology]], not just discussed verbally.
+- Reunião semanal, com notas em `06 - Meetings/`.
+- Convenções de branch, PR e commit: veja `../CONTRIBUTING.md`.
+- Decisões que afetam escopo ou método são registradas aqui ou em [[05 - Methodology]], não só combinadas
+  de boca.
 
-## Communication
+## Comunicação
 
-- #open-question Which channel is primary (WhatsApp / Discord / email)? Note it here once decided.
-- GitHub Issues for task tracking — labels: `data`, `modeling`, `viz`, `docs`, `infra`.
+- #open-question Qual é o canal principal (WhatsApp / Discord / e-mail)? Anote aqui quando decidido.
+- GitHub Issues para acompanhar tarefas, com os rótulos `data`, `modeling`, `viz`, `docs`, `infra`.

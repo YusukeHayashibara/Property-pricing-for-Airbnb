@@ -35,7 +35,7 @@ Airbnb. Colunas acrescentadas:
 | `area_km2` | Área do distrito |
 
 **IPTU-SP 2025:** só lotes residenciais, colunas `iptu_*` (13). São valores *venais* (fiscais), **abaixo do
-mercado**, e precisam de calibração pelo FipeZAP.
+mercado**. As modelagens os usam só em escala relativa (o FipeZAP, que daria o nível em reais, não é usado).
 
 | Coluna | Significado |
 |---|---|

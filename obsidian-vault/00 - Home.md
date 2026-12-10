@@ -1,31 +1,36 @@
-# Property Pricing for Airbnb — São Paulo
+# Precificação de imóveis para Airbnb — São Paulo
 
-Shared knowledge base for the group. This vault is versioned in the same git repo as the code — see `../CONTRIBUTING.md` for how to sync it.
+Base de conhecimento do grupo. Este vault fica versionado no mesmo repositório git do código; veja
+`../CONTRIBUTING.md` para saber como sincronizar.
 
-## Map
+Última atualização: 2026-12-09.
 
-- [[01 - Project Overview]]
-- [[03 - Team & Roles]]
-- [[04 - Timeline & Milestones]]
-- [[05 - Methodology]]
-- [[09 - Spatial Aggregation]]
-- [[07 - Glossary]]
-- [[08 - References & Literature]]
+## Mapa
 
-## Data sources
+- [[01 - Project Overview]]: pergunta, produto e cadeia causal
+- [[03 - Team & Roles]]: equipe e papéis
+- [[04 - Timeline & Milestones]]: cronograma e marcos
+- [[05 - Methodology]]: método e registro de decisões
+- [[09 - Spatial Aggregation]]: como a base foi agregada no distrito
+- [[07 - Glossary]]: glossário
+- [[08 - References & Literature]]: referências
 
-- [[ITBI]]
-- [[FipeZAP]]
-- [[Inside Airbnb]]
-- [[Google Places - TripAdvisor]]
-- [[ISP]]
+## Fontes de dados
 
-## Meetings
+- [[Inside Airbnb]]: receita (anúncios)
+- [[ITBI]]: custo, hoje pelo **IPTU-SP**
+- [[ISP]]: risco, hoje pela **SSP-SP**
+- [[Google Places - TripAdvisor]]: turismo, hoje pelo **OSM**
+- [[FipeZAP]]: avaliado, não usado
 
-See `06 - Meetings/` for the running log. New meeting → duplicate `Templates/Meeting Note Template.md`.
+## Reuniões
 
-## Conventions
+O registro fica em `06 - Meetings/`. Para uma reunião nova, duplique `Templates/Meeting Note Template.md`.
 
-- One note per topic; prefer linking (`[[Note Name]]`) over duplicating content.
-- Meeting notes are dated `YYYY-MM-DD - Short Title.md`.
-- Keep decisions and open questions clearly tagged (`#decision`, `#open-question`) so they're easy to filter in search.
+## Convenções
+
+- Uma nota por tópico. Prefira linkar (`[[Nome da Nota]]`) a duplicar conteúdo.
+- Notas de reunião são nomeadas `AAAA-MM-DD - Título Curto.md`.
+- Marque decisões e perguntas abertas (`#decision`, `#open-question`) para achá-las fácil na busca.
+- As notas estão em português, como o README e o `docs/`. Os nomes dos arquivos ficaram em inglês para não
+  quebrar os links.

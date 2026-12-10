@@ -1,44 +1,114 @@
-# Methodology
+# Método
 
-Expands on the causal chain in [[01 - Project Overview]]:
+Detalha a cadeia causal de [[01 - Project Overview]]:
 
 ```
-cost → Airbnb revenue → tourist appeal → crime risk → investment score
+custo → receita do Airbnb → atratividade turística → risco de crime → onde investir
 ```
 
-## 1. Aggregation
+## 1. Agregação
 
-Collect + geocode + integrate: [[ITBI]], [[FipeZAP]], [[Inside Airbnb]], [[Google Places - TripAdvisor]], [[ISP]]. Work at the **region + property-profile** level (see [[01 - Project Overview]] for why).
+Coletar, georreferenciar e integrar: [[Inside Airbnb]], IPTU-SP ([[ITBI]]), SSP-SP ([[ISP]]), POIs do OSM
+([[Google Places - TripAdvisor]]), GeoSampa e população do IBGE. Tudo vira uma chave `distrito`.
 
-Corresponds to `src/collection/` and `src/cleaning/` in the code repo.
+No código: `notebooks/aggregation.ipynb` gera as duas tabelas, com funções auxiliares em `src/` (bairros, fotos,
+Street View). Detalhe completo em [[09 - Spatial Aggregation]]; dicionário em `docs/data-dictionary-aggregation.md`.
 
-## 2. Visual interpretation
+## 2. Interpretação visual
 
-Maps and charts (PySal, seaborn) to argue the aggregated data is representative for the purpose — i.e., that the microregion-level joins didn't wash out meaningful spatial variation.
+Mapas e gráficos (PySAL, seaborn) para mostrar que a base agregada é representativa, isto é, que juntar tudo no
+distrito não apagou a variação espacial que importa.
 
-Corresponds to `src/visualization/` and `notebooks/`.
+No código: `notebooks/eda_espacial.ipynb` (Moran, LISA com FDR, Getis-Ord G*, Moran bivariado, `spreg`),
+`notebooks/eda_agregado.ipynb`, `notebooks/initialAnalysis/` (distribuições por distrito) e
+`notebooks/imageAnalysis/` (CLIP, DINOv2, Street View, texto das avaliações).
 
-## 3. Modeling
+## 3. Modelagem
 
-- **Hedonic revenue model** (scikit-learn) — estimate expected Airbnb revenue from property profile + location features.
-- **Spatial analysis** (PySal: Moran's I / LISA) — detect spatial autocorrelation/clusters in price, revenue, crime.
-- **Composite investment score** — combine cost, revenue, tourist appeal, and crime risk into a single rankable score per region + profile.
+Duas modelagens independentes (`modelagem/README.md`):
 
-Corresponds to `modelagem/leonardo/hedonic.py` and `modelagem/leonardo/score.py` (design: `modelagem/leonardo/docs/modelagem-hedonica.md`, `modelagem/leonardo/docs/score-investimento.md`).
+- **Yusuke — quanto uma casa renderia e onde investir** (`modelagem/yusuke/`)
+  - Simulador A–D (`modelo.py`, `notebooks/modelagem.ipynb`): [A] diária por gradient boosting quantílico com 63
+    variáveis que o dono sabe informar; [B] foto (fora do modelo desde 2026-12-08); [C] ocupação pela distribuição
+    de anúncios parecidos no distrito; [D] receita por Monte Carlo. O passo [E] (custo e yield) saiu em 2026-12-09.
+  - Onde investir: ordenação não dominada (Pareto, DEAP) dos distritos por diária, ocupação, venal/m² e crime
+    violento (`escolha_bairros.ipynb`), e grade de 400 m no centro (`microrregioes_centro.ipynb`).
+- **Leonardo — receita esperada e score por distrito** (`modelagem/leonardo/`)
+  - Modelo hedônico em dois estágios (`hedonic.py`, `docs/modelagem-hedonica.md`).
+  - Score composto por distrito × perfil, com bootstrap, sorteio de pesos e cenários (`score.py`,
+    `docs/score-investimento.md`).
 
-## Design decisions log
+## Registro de decisões
 
-> Append dated entries here when a methodology choice is made (e.g., "2026-08-13: chose z-score normalization before combining score components because raw units differ by orders of magnitude"). Tag with #decision.
+> Acrescente entradas datadas quando uma escolha de método for feita. Marque com #decision.
 
-- #decision 2026-08-14: project scope shifted from Rio de Janeiro to **São Paulo**, since the Inside Airbnb data the team is working with is a São Paulo snapshot (confirmed via EDA in `notebooks/airbnb_analysis.ipynb` — neighborhood names and coordinates match São Paulo). Consequence: [[ITBI]] and [[ISP]] are Rio-specific and no longer fit; São Paulo equivalents still need to be found (open questions logged in those notes).
-- #open-question 2026-08-14: not decided — possibly pivoting from "best property to buy for an Airbnb" to "best existing Airbnb listing/operation," adding Google Street View imagery as a signal, because ITBI/FipeZAP-style cost data lacks property attributes. See [[01 - Project Overview]] → "Possible pivot" for detail. Log the outcome here once the team decides.
-- #decision 2026-09-07: **IPTU-SP** (São Paulo municipal IPTU / cadastro predial, `data/raw/IPTU-SP/`) is the cost source, replacing Rio's [[ITBI]] / Data.Rio. EDA in `notebooks/iptu_analysis.ipynb`. The [[ITBI]] note still needs updating.
-- #decision 2026-09-07: **SSP-SP** crime data (`data/raw/ISP/`, 12 monthly files for 2025) is the risk source, replacing Rio's [[ISP]] / ISP-RJ. EDA in `notebooks/crime_analysis.ipynb`. The [[ISP]] note still needs updating.
-- #decision 2026-09-07: the common spatial unit for the whole pipeline is the **distrito** (96 in São Paulo). Every source is normalized to a `distrito` key; the investment score is produced at `distrito × property-profile`. Full rationale, join keys, execution steps, and gaps: [[09 - Spatial Aggregation]].
-- #decision 2026-11-03: the DP → distrito crosswalk is now a **reviewed, versioned file** (`data/reference/dp_distrito_crosswalk.csv`, evidence per row) instead of a geocoded draft + hand guesses. Verification: DP street address + OSM DP node → point-in-polygon against the distrito layer. 22 of 94 draft rows were wrong. Known limit: the DP *headquarters* location is a proxy for its catchment (treatment A). Details: `docs/crime-crosswalk-review.md`. Population by distrito added (IBGE 2022).
-- #decision 2026-11-03: **crime per 100k residents** is computed from IBGE Censo 2022 population (`crime_total_100k`, `crime_violento_100k`, `crime_patrimonial_100k`). Distritos without a DP inherit the neighbour's **rate**, never its count (dividing an imputed count by the own population would put Marsilac, 11k inhabitants, in 5th place instead of 72nd). Evidence: `docs/crime-sensitivity.md`.
-- #open-question 2026-11-03: crime basket (property vs person) and denominator (residents vs area, central floating population) need a team decision; the time window does not matter (ρ ≥ 0.99). See `docs/crime-sensitivity.md`.
-- #decision 2026-11-30: the hedonic revenue model has two stages, `E[receita] = P(ativo) × E[receita | ativo]`, because estimated revenue is 0 for listings with no review in 12 months. Features are **ex-ante** only (no price, reviews, ratings, availability, host attributes; `minimum_nights` excluded because the estimated occupancy formula uses it). **Crime is not a model feature** (it enters the score as a business decision). Spatial lag uses other hosts and the training fold only; CV is grouped by host (distrito as a spatial stress test). Details: `modelagem/leonardo/docs/modelagem-hedonica.md`.
-- #decision 2026-11-30: the investment score is a **relative index per distrito × profile, normalized within each profile** (percentile), not an ROI in reais and not comparable across profiles (property area is not observed; IPTU is fiscal value). Components: return = log(expected revenue) − log(IPTU/m²), tourism = log(1 + POI density), risk = crime per 100k as a penalty. Uncertainty by bootstrap; stability by random-weights Monte Carlo and scenarios. Details: `modelagem/leonardo/docs/score-investimento.md`.
-- #decision 2026-11-30: **FipeZAP is not applied to the score.** It only has a city-wide series, so a single factor multiplies every cost the same way and cannot change any ranking within a profile; it would only set the level in R$. Proposed — ratify at the next sync.
-- #open-question 2026-11-30: provisional defaults used by the code, to ratify: weights 0.50/0.25/0.25 (retorno/turismo/risco), crime basket = total, denominator = per 100k residents, nearest-distrito imputation for the 20 DP-less distritos, OSM POIs (Google Places not integrated), question answered as "which regions and profiles" rather than ranking properties for sale, Street View/photos kept outside the score as a complementary pilot. The scenario table (`outputs/score/sensibilidade_cenarios.csv`) shows how much each choice matters.
+- #decision 2026-08-14: o escopo muda do Rio de Janeiro para **São Paulo**, porque os dados do Inside Airbnb são
+  de São Paulo (confirmado na EDA `notebooks/initialAnalysis/airbnb_analysis.ipynb`: nomes de bairro e
+  coordenadas batem com SP). Consequência: [[ITBI]] e [[ISP]] eram do Rio e precisaram de equivalentes.
+- ~~#open-question 2026-08-14: possível mudança de "melhor imóvel para comprar" para "melhor anúncio existente",
+  com imagens do Street View.~~ Resolvida em 2026-11-26 (veja abaixo).
+- #decision 2026-09-07: **IPTU-SP** (cadastro do IPTU paulistano, `data/raw/IPTU-SP/`) é a fonte de custo, no
+  lugar do ITBI / Data.Rio. EDA em `notebooks/initialAnalysis/iptu_analysis.ipynb`.
+- #decision 2026-09-07: dados criminais da **SSP-SP** (`data/raw/ISP/`, 12 arquivos mensais de 2025) são a fonte
+  de risco, no lugar do ISP-RJ. EDA em `notebooks/initialAnalysis/crime_analysis.ipynb`.
+- #decision 2026-09-07: a unidade espacial comum do pipeline é o **distrito** (96 em São Paulo). Toda fonte é
+  normalizada para uma chave `distrito`. Justificativa, chaves de junção e lacunas: [[09 - Spatial Aggregation]].
+- #decision 2026-09-08: a tabela de modelagem fica **no nível do anúncio** (uma linha por anúncio, com IPTU,
+  crime e POI do seu distrito como colunas). A tabela por distrito é a visão para EDA e mapas.
+- #decision 2026-11-03: a correspondência delegacia → distrito passa a ser um **arquivo revisado e versionado**
+  (`data/reference/dp_distrito_crosswalk.csv`, com evidência por linha). Verificação: endereço da DP + nó da DP no
+  OSM → ponto no polígono do distrito. 22 das 94 linhas do rascunho estavam erradas. Limite conhecido: a sede da DP
+  é um substituto para a área que ela atende (tratamento A). Detalhes: `docs/crime-crosswalk-review.md`.
+- #decision 2026-11-03: **crime por 100 mil moradores**, com a população do Censo IBGE 2022 (`crime_total_100k`,
+  `crime_violento_100k`, `crime_patrimonial_100k`). Distritos sem DP herdam a **taxa** do vizinho, nunca a
+  contagem (dividir uma contagem imputada pela própria população poria Marsilac, com 11 mil habitantes, em 5º
+  lugar em vez de 72º). Evidência: `docs/crime-sensitivity.md`.
+- #open-question 2026-11-03: cesta de crimes (patrimônio × pessoa) e denominador (moradores × área; população
+  flutuante do centro) dependem de decisão do grupo. A janela de tempo não importa (ρ ≥ 0,99).
+- #decision 2026-11-03: a EDA espacial mostra que o distrito explica só ≈ 4% da variância da receita dos anúncios
+  (η²), e o resíduo de preço por perfil ainda tem Moran ≈ 0,31 no nível do anúncio. Por isso a modelagem trabalha
+  no anúncio e na vizinhança, não só no distrito. Detalhes: `docs/eda-espacial.md`.
+- #decision 2026-11-19: os **picos** (modo baixo e alto) do venal/m² entram **só no custo do IPTU**: 20 dos 96
+  distritos têm distribuição bimodal (`iptu_multimodal`). A receita do Airbnb fica na mediana, porque nenhum dos
+  54 distritos com ≥ 30 anúncios tem dois picos. Notebooks: `notebooks/initialAnalysis/distribuicao_*.ipynb`,
+  `modelagem/yusuke/notebooks/dataset_crime_iptu_receita.ipynb`.
+- #decision 2026-11-26: **produto definido:** a partir dos atributos da casa (e, na proposta inicial, da foto),
+  estimar quanto ela renderia no Airbnb. Só entram variáveis que o dono sabe informar (nada de avaliações, notas,
+  histórico do anfitrião ou mínimo de noites). Encerra a pergunta aberta de 2026-08-14.
+- #decision 2026-11-26: **onde investir sem pesos:** ordenação não dominada (Pareto) dos distritos por diária,
+  ocupação, venal/m² e crime violento, só com distritos que têm ≥ 30 anúncios maduros e ativos (48). Com os dados
+  de 2026-12-08, as frentes ficam {1: 30, 2: 15, 3: 2, 4: 1}; os que mais dominam outros são Liberdade, Bela
+  Vista, Santa Cecília e Tatuapé. Depois, grade de 400 m em República, Sé, Liberdade e Bela Vista: 68 células,
+  14 na frente 1; a C037 (República) domina 31 células.
+- #decision 2026-11-30: o modelo hedônico de receita tem dois estágios, `E[receita] = P(ativo) × E[receita | ativo]`,
+  porque a receita estimada é 0 para anúncios sem avaliação em 12 meses. Variáveis só **ex-ante** (sem preço,
+  avaliações, notas, disponibilidade, atributos do anfitrião; `minimum_nights` fora porque entra na fórmula de
+  ocupação estimada). **Crime não é variável do modelo** (entra no score como decisão de negócio). A defasagem
+  espacial usa outros anfitriões e só a dobra de treino; a validação é agrupada por anfitrião (o distrito serve de
+  teste de estresse espacial). Detalhes: `modelagem/leonardo/docs/modelagem-hedonica.md`.
+- #decision 2026-11-30: o score de investimento é um **índice relativo por distrito × perfil, normalizado dentro
+  de cada perfil** (percentil), não um ROI em reais e não comparável entre perfis (a área do imóvel não é
+  observada; o IPTU é valor fiscal). Componentes: retorno = log(receita esperada) − log(IPTU/m²), turismo =
+  log(1 + densidade de POIs), risco = crime por 100 mil como penalidade. Detalhes:
+  `modelagem/leonardo/docs/score-investimento.md`.
+- #decision 2026-11-30: **o FipeZAP não entra no score do Leonardo.** Ele só tem série para a cidade inteira; um
+  fator único multiplica todos os custos igualmente e não muda nenhum ranking dentro de um perfil.
+- #open-question 2026-11-30: padrões provisórios do score, a ratificar: pesos 0,50/0,25/0,25
+  (retorno/turismo/risco), cesta de crime = total, denominador = por 100 mil moradores, imputação pelo distrito mais
+  próximo para os 20 distritos sem DP, POIs do OSM (Google Places não integrado). A tabela de cenários
+  (`outputs/score/sensibilidade_cenarios.csv`) mostra o quanto cada escolha pesa.
+- #decision 2026-12-08: **a foto sai do simulador.** O ajuste do resíduo pelo embedding CLIP da capa piorou o erro
+  mediano da diária (de 18,2% para 18,7%). Nos estudos de imagem, a foto explicou só ≈ 3% do resíduo; fica como
+  piloto, que exigiria mais capas para escalar.
+- #decision 2026-12-08: as duas modelagens rodaram nos **dados reais** regenerados (correspondência revisada e
+  população). Simulador: R² ≈ 0,53 no log da diária, erro mediano ≈ 18%, receita sem viés (50,8% abaixo da
+  mediana prevista) e cobertura de 85%. Hedônico: AUC ≈ 0,79 e R² ≈ 0,25 no log da receita dos ativos. Score:
+  133 das 280 células com amostra suficiente. O código foi separado por autor em `modelagem/`.
+- #open-question 2026-12-08: qual modelagem é a linha principal do relatório e como as duas se combinam.
+- #decision 2026-12-09: **o passo [E] Investimento sai do simulador.** Ele convertia o venal/m² do IPTU em preço de
+  mercado com um fator único (≈ 4,63 = R$ 11.500/m² do FipeZAP SP ÷ mediana do venal/m²), e daí calculava custo e
+  yield em reais. O valor do FipeZAP estava marcado como aproximado e não tinha fonte no repositório, e o fator
+  parecia alto, porque compara anúncios de apartamentos com o cadastro residencial inteiro. Também saiu o score
+  0,7 × yield + 0,3 × crime, que contradizia a escolha sem pesos do Pareto. O simulador termina na receita; custo e
+  crime ficam só em `escolha_bairros` e `microrregioes_centro`, pelo venal/m² direto. Com isso, **o FipeZAP não é
+  usado em nenhuma das modelagens.**

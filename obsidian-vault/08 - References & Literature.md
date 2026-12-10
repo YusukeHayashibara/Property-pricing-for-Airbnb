@@ -1,4 +1,4 @@
-# References & Literature
+# Referências e literatura
 
-Running list of papers, articles, and prior work relevant to the project. Add entries as found; group loosely by topic.
-
+Lista corrente de artigos, textos e trabalhos anteriores relevantes ao projeto. Adicione conforme encontrar,
+agrupando por tema.
