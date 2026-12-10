@@ -40,7 +40,7 @@ mercado**, e precisam de calibração pelo FipeZAP.
 | Coluna | Significado |
 |---|---|
 | `iptu_n` | Número de lotes residenciais por trás das estatísticas |
-| `iptu_venal_m2_median` / `_mean` / `_p25` / `_p75` | Valor venal por m² de área construída = `(valor_terreno + valor_construcao) / area_construida` |
+| `iptu_venal_m2_median` / `_mean` / `_p25` / `_p75` | Valor venal por m² de área construída = `(area_terreno × fracao_ideal × valor_terreno + area_construida × valor_construcao × fator_obsolescencia) / area_construida` (os dois `valor_*` do cadastro já são R$/m²) |
 | `iptu_terreno_m2_median` | Valor do terreno por m² de terreno |
 | `iptu_constr_m2_median` | Valor da construção por m² construído |
 | `iptu_venal_total_median` | Valor venal total por lote |

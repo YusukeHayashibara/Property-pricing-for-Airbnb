@@ -90,7 +90,7 @@ Default to (A); switch to (B) only if the Phase 2 representativeness check (belo
 ### IPTU-SP — cost
 - **Chosen route (study-validated): `numero_contribuinte` (SQL) → `quadra_fiscal` → distrito.** The first 6 digits of the contribuinte number are the fiscal sector + block; join them to the GeoSampa `quadra_fiscal` polygons (64k of them), take each block's representative point, point-in-polygon to distrito. Maps **99.94%** of the 3.8M IPTU rows, covers all 96 distritos, needs **no geocoding**. Lookup cached as `data/external/quadra_to_distrito.csv`.
 - Rejected: the `cep` route (never needed — SQL was cleaner) and the `bairro` route (free text, ~96k dirty values, 14% match).
-- Cost signal per distrito: median value per m², filtered to residential `finalidade_imovel` (filter already in `notebooks/iptu_analysis.ipynb`). Note the study used `valor_construcao`, which is a *fiscal* value (~R$60/m² median) — not market price. The level needs FipeZAP calibration; the join itself is settled.
+- Cost signal per distrito: median value per m², filtered to residential `finalidade_imovel` (filter already in `notebooks/iptu_analysis.ipynb`). IPTU `valor_terreno` and `valor_construcao` are unit values in R$/m² (corrected 2026-12-09): venal value = area × unit value; still *fiscal*, not market price. The level needs FipeZAP calibration; the join itself is settled.
 
 ### SSP-SP — crime risk
 - Build a manual **DP → distrito crosswalk** (~94 rows). Start from the 94-entry dictionary already in `notebooks/crime_analysis.ipynb` and re-map it from the informal "perfil" labels to actual distrito names.
@@ -163,8 +163,7 @@ Route notes:
   `manual-review` in the crosswalk). Treatment A (impute DP rate) vs B (sum DPs per
   distrito) correlate only at **Spearman ρ ≈ 0.79** — the choice changes the ranking, so
   it must be made deliberately in Phase 2.
-- **IPTU cost level is meaningless as-is** — `valor_construcao` is a fiscal value
-  (median ≈ R$60/m²), not market price. The join is validated; calibration is a later
+- **IPTU cost level needs calibration** (2026-12-09 correction: `valor_terreno` and `valor_construcao` are unit values in R$/m², so the venal value is area × unit value. The earlier "≈ R$ 60/m²" median divided a unit value by the area and was wrong; the median across distritos is ≈ R$ 2,400/m². Values are still fiscal, not market prices.) The join is validated; calibration is a later
   FipeZAP concern.
 
 Artifacts (all git-ignored under `data/`): `data/external/{distrito_municipal.geojson,

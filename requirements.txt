@@ -21,6 +21,7 @@ splot>=1.1
 scikit-learn>=1.4
 pyarrow>=14.0
 statsmodels>=0.14
+deap>=1.4             # ordenacao nao dominada (Pareto) em modelagem/yusuke
 scipy>=1.11           # testes (Kruskal, Spearman) usados direto nos notebooks
 
 # Imagens e texto (notebooks/imageAnalysis/, scripts/fetch_*.py)
